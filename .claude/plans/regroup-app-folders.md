@@ -1,6 +1,6 @@
 # Plan: regroup and rename the app-of-apps folders
 
-Status: **Phase 3 branch ready (not committed); cutover pending** · Created 2026-11-28 · Last updated 2026-11-29
+Status: **Phase 3 PR #3285 open; cutover pending (do not merge outside the procedure)** · Created 2026-11-28 · Last updated 2026-11-29
 
 This file is the single source of truth for this piece of work. A new session should be able to
 continue from here without the original conversation. **Update the Progress checkboxes and the
@@ -316,7 +316,7 @@ Branch `refactor/app-groups-layout` (from `master` at `66b38d9e`, 2026-11-29).
       - Delete `cluster-rpg-apps.yaml`.
 - [x] `apps-root-config/bootstrap/values.yaml`: replace `config.bootstrap` with
       `init, core, platform, observability, media, home, test` (+ syncWave if Phase 2 added it).
-- [ ] Commit, push, PR. **Don't merge** until the cutover procedure below starts (step 3).
+- [x] Committed, pushed, PR #3285. **Don't merge** until the cutover procedure below starts (step 3).
 - [ ] Don't bump the app-of-apps chart versions in the same PR. If Renovate has an open PR for
       `app-of-apps` / `app-of-apps-bootstrap`, merge or hold it **before** the cutover, so
       only one thing changes at a time.
@@ -449,7 +449,7 @@ After step 9, the old AppProjects are recreated by the old parents.
 | 0 Live checks | done 2026-11-28 | – | no blockers; F1 delete hooks, F2 pre-existing drift |
 | 1 Cleanup | done 2026-11-29 | #3284 | parent + AppProject removed by hand (F4) |
 | 2 Template prep (optional) | skipped (user, 2026-11-29) | | needs a charts-repo release (app-of-apps-bootstrap) |
-| 3 Cutover | branch ready, not committed | | merge only as step 3 of the cutover procedure |
+| 3 Cutover | PR open, cutover pending | #3285 | merge only as step 3 of the cutover procedure |
 | 4 Docs | todo | | |
 | 5 Hardening (optional) | todo | | |
 | 6 Vault DR (optional) | todo | | |
