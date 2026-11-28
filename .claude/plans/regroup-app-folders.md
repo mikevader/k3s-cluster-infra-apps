@@ -1,6 +1,6 @@
 # Plan: regroup and rename the app-of-apps folders
 
-Status: **not started** · Created 2026-11-28 · Last updated 2026-11-28 (revised after PR #3280, app-of-apps charts extracted)
+Status: **Phase 1 in review (PR #3284)** · Created 2026-11-28 · Last updated 2026-11-28 (revised after PR #3280, app-of-apps charts extracted)
 
 This file is the single source of truth for this piece of work. A new session should be able to
 continue from here without the original conversation. **Update the Progress checkboxes and the
@@ -151,34 +151,80 @@ Both dependencies are pinned (`version: 1.0.0`) and aliased `config`, so **every
 Each phase is one PR, unless noted. Phases 1–2 change nothing at runtime. Phase 3 is the
 cutover.
 
-### Phase 0 — Read-only checks against the live cluster
+### Phase 0 — Read-only checks against the live cluster ✅ (2026-11-28)
 
-- [ ] `kubectl -n argocd-system get applications -o custom-columns=NAME:.metadata.name,PROJECT:.spec.project,PATH:.spec.source.path,SYNC:.status.sync.status,HEALTH:.status.health.status`
-      and save the output in the Log (baseline). Everything should be Synced/Healthy before
-      the cutover.
-- [ ] `kubectl -n argocd-system get appprojects`: note the current names
-      (expected `cluster-*-apps-apps`, `cluster-test-apps`, `default`).
-- [ ] Check that nothing outside this repo depends on AppProject or parent names: Argo RBAC
-      `policy.csv` in `cluster-init-apps/argo-cd/values.yaml` (today only
-      `g, fb-admins, role:admin`, no project scopes), homepage Argo widget config
-      (`cluster-utility-apps/homepage`), any alerts that filter on project names in
-      `monitoring-stack`.
-- [ ] Check that `hack/argocd-sync-window.py` works (`status` only).
+- [x] Baseline of all Applications: see §8. 53 Applications; all Healthy, all Synced except
+      the pre-existing drift listed below.
+- [x] AppProjects: `cluster-{apps,critical,init,media,platform,rpg,utility}-apps-apps`,
+      `cluster-test-apps`, `default`. The parent and AppProject for the test group are
+      **`cluster-test-apps`** (bootstrap entry `cluster-test`), not `cluster-test-apps-apps`.
+- [x] Nothing depends on AppProject or parent names. The live `argocd-rbac-cm` only has
+      `g, fb-admins, role:admin`, `policy.default: role:readonly`, `scopes: [groups]`. No
+      project scopes. `argocd-notifications-cm` has no project references, no PrometheusRule
+      uses a `project` label, and there are no `argocd_app_info` references in the repo. The
+      only hits are usage examples in `hack/argocd-sync-window.py`, so update those in
+      Phase 3.
+- [x] `hack/argocd-sync-window.py status` works: all 9 projects are `running` (managed window
+      `allow`). App counts: critical 14, platform 9, media 8, test 5, utility 4, init 3, rpg 1,
+      apps 0, default 9.
+- [x] Argo CD **v3.6.3**, resource tracking = **annotation** (default). Every adopted resource
+      carries `argocd.argoproj.io/tracking-id: <parent>:<group>/<kind>:<ns>/<name>`. The new
+      parent overwrites it on adoption. Child Applications are applied client-side (they have
+      `kubectl.kubernetes.io/last-applied-configuration`).
+
+Findings that matter for later phases:
+
+- **F1 — Delete hooks on longhorn-system and nvidia (important).** Live finalizers:
+  `longhorn-system` has `pre-delete-finalizer.argocd.argoproj.io[/cleanup]`, and `nvidia` has
+  `post-delete-finalizer.argocd.argoproj.io[/cleanup]`. If either **Application** is deleted,
+  Argo runs the chart's delete hooks (for Longhorn: the uninstall job). The cutover must
+  **never delete a child Application**; they are only adopted. During the cutover there
+  should be no Prune/Delete confirmation prompts for child Applications or Namespaces. **If
+  one appears, stop and don't approve it.**
+- **F2 — Pre-existing drift (not caused by this work, don't mistake it for cutover fallout):**
+  - Parent `cluster-critical-apps-apps` is OutOfSync on Application `longhorn-system`. The
+    spec matches the last-applied state. The diff is most likely the delete-hook finalizers
+    that Argo adds (F1) or the defaulted `syncPolicy.automated.enabled: true`. The parent
+    sync itself shows "successfully synced".
+  - `monitoring-stack` is OutOfSync on 4 cert-manager objects of the kube-prometheus admission
+    webhook: Certificates `monitoring-stack-kube-prom-admission` and `-root-cert`, Issuers
+    `-root-issuer` and `-self-signed-issuer`.
+  - `nvidia` sync status is Unknown (ComparisonError): the server-side diff dry-run of
+    DaemonSet `nvidia-node-feature-discovery-worker` fails because
+    `livenessProbe.grpc: Forbidden`.
+  Optionally fix these before Phase 3, so a clean "all Synced" baseline is easy to compare.
+  At minimum, expect exactly these three after the cutover.
+- **F3** — The child Application `bootstrap` (project `default`) is owned by
+  `cluster-init-apps-apps`. After the cutover, `init-apps` owns it, and `init-apps` itself is
+  created by `bootstrap`. This is the same self-referencing loop as today, so no change.
 
 ### Phase 1 — Cleanup (no moves)
 
-- [ ] Ask Q1. If yes, delete `cluster-init-apps/flux/` and `cluster-init-apps/root/`.
-- [ ] Remove the empty group: `apps-root-config/applications/cluster-apps-apps.yaml` and its
-      entry in `apps-root-config/bootstrap/values.yaml`. Parent `cluster-apps-apps-apps` and
-      its AppProject get pruned by `bootstrap`. It has no apps, so this is safe.
-- [ ] `cluster-critical-apps/descheduler/` is an empty, untracked directory: `rmdir` it
-      locally (no commit needed).
-- [ ] `cluster-critical-apps/minio/dashboard-minio-server-metrics-cm copy.yaml` is the **only**
-      server-metrics dashboard (there is no file without " copy"). **Rename** it to
-      `dashboard-minio-server-metrics-cm.yaml`, don't delete it. The resource name inside
-      stays the same, so there is no runtime change.
-- [ ] Verify: after merge, the parent `cluster-apps-apps-apps` is gone, and no other app has
-      changed.
+Branch `chore/app-groups-phase1-cleanup` (from `master`, 2026-11-28).
+
+- [x] Q1 answered yes: deleted `cluster-init-apps/flux/` and `cluster-init-apps/root/`
+      (`git rm`). Flux itself still runs (`flux-system` namespace, used by `gitops-private`).
+      It was not installed from this folder, since no Argo app pointed at it. There is no
+      Application `root` in the cluster.
+- [x] Removed the empty group: `apps-root-config/applications/cluster-apps-apps.yaml` and its
+      entry in `apps-root-config/bootstrap/values.yaml`. `helm template` of bootstrap now
+      renders 7 parents.
+- [x] `cluster-critical-apps/descheduler/` (empty, untracked): removed locally.
+- [x] Renamed `cluster-critical-apps/minio/dashboard-minio-server-metrics-cm copy.yaml` →
+      `dashboard-minio-server-metrics-cm.yaml` (`git mv`). It's a plain directory app, so the
+      file name has no effect at runtime.
+- [x] Committed, pushed, PR #3284.
+- [ ] After merge, verify (this is also a **dry run of the cutover mechanism**):
+      1. `bootstrap` prunes Application `cluster-apps-apps-apps`. It has no finalizer, so the
+         delete does not cascade. Check it's gone:
+         `kubectl -n argocd-system get application cluster-apps-apps-apps` → NotFound.
+      2. Its AppProject `cluster-apps-apps-apps` is **left orphaned**: the parent owned it
+         and was deleted without cascading. Expect that and delete it by hand:
+         `kubectl -n argocd-system delete appproject cluster-apps-apps-apps` (0 apps).
+         The cutover (Phase 3, step 7) works the same way.
+      3. No other Application changed state compared with the baseline (§8).
+- Leftover for Phase 4: `docs/getting-started/quickstart.md:167` still lists
+  `cluster-apps-apps/`. The whole tree there gets rewritten in Phase 4.
 
 ### Phase 2 — Template prep (optional; render must not change)
 
@@ -277,6 +323,8 @@ Cutover procedure (needs the user, it touches the live cluster; get confirmation
    `kubectl -n argocd-system get application cluster-media-apps-apps -o jsonpath='{.metadata.finalizers}'`
    must be empty. **If it isn't, stop**: remove the finalizer first, or pruning cascades
    and deletes all apps of that group.
+   During steps 3–7: **never approve a Prune/Delete confirmation for a child Application or
+   Namespace** (F1: longhorn-system and nvidia have delete hooks).
 4. Sync each new parent manually, in layer order (init → core → platform → observability →
    media → home → test). Each one creates its AppProject (no sync window there, so its
    children start auto-syncing again), adopts the Namespaces and updates the child
@@ -337,8 +385,8 @@ This is the same procedure in reverse; names and paths are symmetrical.
 
 | Phase | State | PR | Notes |
 |---|---|---|---|
-| 0 Live checks | todo | – | |
-| 1 Cleanup | todo | | |
+| 0 Live checks | done 2026-11-28 | – | no blockers; F1 delete hooks, F2 pre-existing drift |
+| 1 Cleanup | in review | #3284 | verify orphaned AppProject after merge |
 | 2 Template prep (optional) | todo | | needs a charts-repo release (app-of-apps-bootstrap) |
 | 3 Cutover | todo | | |
 | 4 Docs | todo | | |
@@ -359,3 +407,64 @@ anything surprising.
   sync-waves need a charts-repo release (now optional); render checks need
   `helm dependency build`; hold Renovate bumps of those charts during the cutover;
   `hack/sync-apps.py` matches the layout now.
+- **2026-11-28** — Phase 0 done (read-only, kubectl context `admin`). Baseline in §8. No
+  blockers. Found F1 (delete hooks on longhorn-system/nvidia: never delete those child
+  Applications) and F2 (pre-existing drift: critical parent ↔ longhorn-system, monitoring-stack
+  admission certs, nvidia ComparisonError). Next: Phase 1 (ask Q1 about `flux/` and `root/`
+  first). Optionally fix F2 first.
+
+- **2026-11-28** — Phase 1 changes made on `chore/app-groups-phase1-cleanup` (not committed
+  yet): deleted `flux/` and `root/` (Q1 = yes), removed the empty `cluster-apps-apps` group,
+  renamed the minio " copy" dashboard, removed the empty `descheduler/`. Next: commit/PR, then
+  the after-merge checks in Phase 1 (orphaned AppProject).
+
+## 8. Baseline (Phase 0, 2026-11-28)
+
+Captured with
+`kubectl -n argocd-system get applications -o custom-columns=NAME:.metadata.name,PROJECT:.spec.project,PATH:.spec.source.path,SYNC:.status.sync.status,HEALTH:.status.health.status`.
+All Healthy.
+
+| Application | Project | Path | Sync |
+|---|---|---|---|
+| bootstrap | default | apps-root-config/bootstrap | Synced |
+| cluster-apps-apps-apps | default | apps-root-config/applications | Synced |
+| cluster-critical-apps-apps | default | apps-root-config/applications | **OutOfSync** (F2) |
+| cluster-init-apps-apps | default | apps-root-config/applications | Synced |
+| cluster-media-apps-apps | default | apps-root-config/applications | Synced |
+| cluster-platform-apps-apps | default | apps-root-config/applications | Synced |
+| cluster-rpg-apps-apps | default | apps-root-config/applications | Synced |
+| cluster-test-apps | default | apps-root-config/applications | Synced |
+| cluster-utility-apps-apps | default | apps-root-config/applications | Synced |
+| argo-cd | cluster-init-apps-apps | cluster-init-apps/argo-cd | Synced |
+| cluster-resources | cluster-init-apps-apps | cluster-init-apps/cluster-resources | Synced |
+| etcd | cluster-init-apps-apps | cluster-init-apps/etcd | Synced |
+| cert-manager | cluster-critical-apps-apps | cluster-critical-apps/cert-manager | Synced |
+| democratic-csi | cluster-critical-apps-apps | cluster-critical-apps/democratic-csi | Synced |
+| error-pages | cluster-critical-apps-apps | cluster-critical-apps/error-pages | Synced |
+| loki | cluster-critical-apps-apps | cluster-critical-apps/loki | Synced |
+| longhorn-system | cluster-critical-apps-apps | cluster-critical-apps/longhorn-system | Synced |
+| metallb-system | cluster-critical-apps-apps | cluster-critical-apps/metallb-system | Synced |
+| minio | cluster-critical-apps-apps | cluster-critical-apps/minio | Synced |
+| monitoring-stack | cluster-critical-apps-apps | cluster-critical-apps/monitoring-stack | **OutOfSync** (F2) |
+| nginx | cluster-critical-apps-apps | cluster-critical-apps/nginx | Synced |
+| nvidia | cluster-critical-apps-apps | cluster-critical-apps/nvidia | **Unknown** (F2) |
+| opnsense | cluster-critical-apps-apps | cluster-critical-apps/opnsense | Synced |
+| promtail | cluster-critical-apps-apps | cluster-critical-apps/promtail | Synced |
+| snapshot-controller | cluster-critical-apps-apps | cluster-critical-apps/snapshot-controller | Synced |
+| traefik | cluster-critical-apps-apps | cluster-critical-apps/traefik | Synced |
+| authentik | cluster-platform-apps-apps | cluster-platform-apps/authentik | Synced |
+| cnpg-system | cluster-platform-apps-apps | cluster-platform-apps/cnpg-system | Synced |
+| external-secrets | cluster-platform-apps-apps | cluster-platform-apps/external-secrets | Synced |
+| headlamp | cluster-platform-apps-apps | cluster-platform-apps/headlamp | Synced |
+| reloader | cluster-platform-apps-apps | cluster-platform-apps/reloader | Synced |
+| renovate | cluster-platform-apps-apps | cluster-platform-apps/renovate | Synced |
+| sloth | cluster-platform-apps-apps | cluster-platform-apps/sloth | Synced |
+| vault | cluster-platform-apps-apps | cluster-platform-apps/vault | Synced |
+| vault-operator | cluster-platform-apps-apps | cluster-platform-apps/vault-operator | Synced |
+| arr, ffmpeg, filebrowser, jellyfin, plex, sabnzbd, tautulli, torrent | cluster-media-apps-apps | cluster-media-apps/<app> | Synced |
+| actual, homepage, mealie, uptime-kuma | cluster-utility-apps-apps | cluster-utility-apps/<app> | Synced |
+| dmw | cluster-rpg-apps-apps | cluster-rpg-apps/dmw | Synced |
+| foundryvtt, hermes, httpbin, openclaw, paperless | cluster-test-apps | cluster-test/<app> | Synced |
+
+Child Applications carry `resources-finalizer.argocd.argoproj.io`, except argo-cd,
+cluster-resources and etcd (init, `preserve`). Parents and `bootstrap` have no finalizers.
