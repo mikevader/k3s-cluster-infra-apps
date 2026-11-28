@@ -1,6 +1,6 @@
 # Plan: regroup and rename the app-of-apps folders
 
-Status: **Phase 1 in review (PR #3284)** · Created 2026-11-28 · Last updated 2026-11-28 (revised after PR #3280, app-of-apps charts extracted)
+Status: **Phase 3 branch ready (not committed); cutover pending** · Created 2026-11-28 · Last updated 2026-11-29
 
 This file is the single source of truth for this piece of work. A new session should be able to
 continue from here without the original conversation. **Update the Progress checkboxes and the
@@ -194,6 +194,25 @@ Findings that matter for later phases:
     `livenessProbe.grpc: Forbidden`.
   Optionally fix these before Phase 3, so a clean "all Synced" baseline is easy to compare.
   At minimum, expect exactly these three after the cutover.
+- **F4 — Old parents are not tracked by `bootstrap` (found after the Phase 1 merge,
+  important).** `cluster-{critical,init,media,platform,rpg,utility}-apps-apps` have **no
+  `argocd.argoproj.io/tracking-id`**. They were probably created by hand or under label
+  tracking long ago. `bootstrap` lists them in `status.resources` but doesn't own them, so it
+  **never prunes them** when they're removed from git. Only `cluster-test-apps` carries
+  `tracking-id: bootstrap:…`, so bootstrap would prune that one. Child Applications and
+  Namespaces are tracked normally (by their parent). Consequences for the cutover:
+  - The old parents have to be **deleted by hand**, and that delete must **not cascade**.
+    Use `kubectl -n argocd-system delete application <old-parent>`. The parents have no
+    finalizer, so the delete only removes the Application object. **Don't** use the Argo UI
+    delete or `argocd app delete` without `--cascade=false`: both default to a cascading
+    (foreground) delete, which would delete every child Application of the group, and with
+    it longhorn-system's pre-delete uninstall hook (F1).
+  - If the old parents aren't deleted, they still won't harm anything after the merge: their
+    values file is gone, so every sync fails with a ComparisonError and nothing gets applied
+    or pruned. But they would show as broken, and they'd fight the new parents if their file
+    came back (rollback).
+  - The new parents are created by `bootstrap` and carry a tracking-id, so this problem goes
+    away after the cutover.
 - **F3** — The child Application `bootstrap` (project `default`) is owned by
   `cluster-init-apps-apps`. After the cutover, `init-apps` owns it, and `init-apps` itself is
   created by `bootstrap`. This is the same self-referencing loop as today, so no change.
@@ -214,15 +233,15 @@ Branch `chore/app-groups-phase1-cleanup` (from `master`, 2026-11-28).
       `dashboard-minio-server-metrics-cm.yaml` (`git mv`). It's a plain directory app, so the
       file name has no effect at runtime.
 - [x] Committed, pushed, PR #3284.
-- [ ] After merge, verify (this is also a **dry run of the cutover mechanism**):
-      1. `bootstrap` prunes Application `cluster-apps-apps-apps`. It has no finalizer, so the
-         delete does not cascade. Check it's gone:
-         `kubectl -n argocd-system get application cluster-apps-apps-apps` → NotFound.
-      2. Its AppProject `cluster-apps-apps-apps` is **left orphaned**: the parent owned it
-         and was deleted without cascading. Expect that and delete it by hand:
-         `kubectl -n argocd-system delete appproject cluster-apps-apps-apps` (0 apps).
-         The cutover (Phase 3, step 7) works the same way.
-      3. No other Application changed state compared with the baseline (§8).
+- [x] Merged 2026-11-28 (`66b38d9e`). After merge:
+      - `bootstrap` synced the merge commit (23:10:24Z) but **did not prune**
+        `cluster-apps-apps-apps`. The parent's own sync then failed with a ComparisonError
+        (its values file was gone). The user deleted the AppProject and then the Application
+        by hand in the Argo UI (23:10:55Z / 23:11:09Z). Both are now NotFound.
+      - Other apps are unchanged: still only the F2 drift (critical parent, monitoring-stack,
+        nvidia).
+      - Root cause → **F4** (see Phase 0 findings): the old parents aren't tracked by
+        `bootstrap`. This changed the Phase 3 cutover procedure.
 - Leftover for Phase 4: `docs/getting-started/quickstart.md:167` still lists
   `cluster-apps-apps/`. The whole tree there gets rewritten in Phase 4.
 
@@ -261,12 +280,17 @@ the folder name from the group name (D1). Don't add a `folder` field.
 
 Make the changes on a branch:
 
-- [ ] Ask Q2.
-- [ ] Ask the user about the staged files in `cluster-critical-apps/longhorn-system` and
-      `democratic-csi` (see §4) before moving those folders.
-- [ ] `mkdir apps` and `git mv` every app folder to its target (table in §2). Example:
-      `git mv cluster-critical-apps/traefik apps/10-core/traefik`.
-- [ ] Create the new group files `apps-root-config/applications/{init,core,platform,observability,media,home,test}.yaml`
+- [x] Q2: went with the default, `homepage` → `50-home` (the user said to start Phase 3
+      without changing it).
+- [x] The staged files from §4 are gone from the working tree (checked 2026-11-28), so there
+      is nothing to ask.
+Branch `refactor/app-groups-layout` (from `master` at `66b38d9e`, 2026-11-29).
+
+- [x] `git mv` every app folder to its target (table in §2). The parked dot-folders in
+      `cluster-test/` (`.homarr`, `.mealie`, `.bouncer`, … are not deployed) moved to
+      `apps/90-test/`. The old `cluster-*/.gitkeep` files were deleted and the old folders
+      are gone.
+- [x] Create the new group files `apps-root-config/applications/{init,core,platform,observability,media,home,test}.yaml`
       from the old ones (`git mv` the closest old file so history is kept). Everything stays
       under the top-level `config:` key (`config.subFolder`, `config.applications`, …); YAML
       anchors work inside it.
@@ -290,12 +314,13 @@ Make the changes on a branch:
         `client: cluster-test` label (D3) and all guardrails. Update the commented `path:`
         examples to `apps/90-test/...`.
       - Delete `cluster-rpg-apps.yaml`.
-- [ ] `apps-root-config/bootstrap/values.yaml`: replace `config.bootstrap` with
+- [x] `apps-root-config/bootstrap/values.yaml`: replace `config.bootstrap` with
       `init, core, platform, observability, media, home, test` (+ syncWave if Phase 2 added it).
+- [ ] Commit, push, PR. **Don't merge** until the cutover procedure below starts (step 3).
 - [ ] Don't bump the app-of-apps chart versions in the same PR. If Renovate has an open PR for
       `app-of-apps` / `app-of-apps-bootstrap`, merge or hold it **before** the cutover, so
       only one thing changes at a time.
-- [ ] Update every path reference (find with
+- [x] Update every path reference (find with
       `grep -rIn --exclude-dir=.git --exclude-dir=.claude --exclude-dir=.disabled -E "cluster-(init|critical|platform|utility|media|rpg|apps)-apps|cluster-test/" .`).
       Known places on 2026-11-28:
       - `.github/renovate.json5:13`: `'/cluster-platform-apps/renovate/.+\\.yaml$/'` →
@@ -304,7 +329,20 @@ Make the changes on a branch:
         `external-secrets/templates/secret-store.yaml` (comments only),
         `traefik/values.yaml:153`, `paperless/README.md:51`
       - `hack/argocd-sync-window.py` usage examples (parent names), `hack/sync-apps.py`
-- [ ] Verify the render before merging:
+      Done with a script that maps each `cluster-*/<app>` to `apps/NN-<group>/<app>` across
+      the repo, docs included, so no doc link breaks at merge. The homepage convention in
+      `AGENTS.md`, `docs/apps/homepage.md` and `docs/cluster-core/app-groups.md` now says
+      `apps/90-test/`. **Left for Phase 4** (narrative, not paths): the trees and layer text
+      in `docs/getting-started/{architecture,quickstart}.md`, "deployed in
+      `cluster-utility-apps`" in the homepage ADR, the group-name wording in
+      `docs/cluster-core/app-groups.md` (section "cluster-test" etc.).
+- [x] Verify the render before merging (2026-11-29, script at
+      `<scratchpad>/compare.py`; it renders master and the branch with `helm template` and
+      compares the JSON). Result: 45 child Applications before and after, same names; **no
+      other resource changed** (Namespaces incl. PSA labels and onRemoval annotations, quotas,
+      policies, SecretStores) apart from `project`/`path`; every AppProject spec is the same
+      as its predecessor's; every `path` exists; `bootstrap` renders the 7 new parents;
+      `hack/sync-apps.py --check` exits 0. What to check:
       - `helm template` each new group: each app appears exactly once across all groups, with
         `path: apps/NN-<group>/<app>`. Compare against the Phase 0 baseline (same app names,
         same destination namespaces, same Namespace labels/annotations apart from the
@@ -314,34 +352,57 @@ Make the changes on a branch:
 
 Cutover procedure (needs the user, it touches the live cluster; get confirmation for each step):
 
-1. Pause auto-sync for everything: `hack/argocd-sync-window.py pause --all` (includes
-   `default`, which holds `bootstrap` and the parents). Manual sync stays allowed.
-2. Merge the PR.
-3. Sync `bootstrap` manually. Expected: 7 new parents created, old `cluster-*-apps` parents
-   pruned. The old parents have **no finalizer**, so deleting them does not cascade and the
-   children stay in place. Check this before syncing:
-   `kubectl -n argocd-system get application cluster-media-apps-apps -o jsonpath='{.metadata.finalizers}'`
-   must be empty. **If it isn't, stop**: remove the finalizer first, or pruning cascades
-   and deletes all apps of that group.
-   During steps 3–7: **never approve a Prune/Delete confirmation for a child Application or
-   Namespace** (F1: longhorn-system and nvidia have delete hooks).
-4. Sync each new parent manually, in layer order (init → core → platform → observability →
-   media → home → test). Each one creates its AppProject (no sync window there, so its
-   children start auto-syncing again), adopts the Namespaces and updates the child
-   Applications (`project`, `path`). The content is the same, so children should show
-   Synced with no changes.
-5. `init` contains `argo-cd` with `disableAutoSync`: after its path changes, sync it by hand
+Rules for the whole procedure:
+
+- **Never approve a Prune/Delete confirmation for a child Application or Namespace** (F1:
+  longhorn-system and nvidia have delete hooks).
+- **Delete old parents only with `kubectl delete application`** (F4). Never use the UI or a
+  cascading `argocd app delete`.
+- `OLD` = `cluster-critical-apps-apps cluster-init-apps-apps cluster-media-apps-apps cluster-platform-apps-apps cluster-rpg-apps-apps cluster-utility-apps-apps cluster-test-apps`
+- `NEW` = `init-apps core-apps platform-apps observability-apps media-apps home-apps test-apps`
+
+1. Pre-flight:
+   - Everything Synced/Healthy except the F2 drift.
+   - No old parent has finalizers:
+     `for a in $OLD; do kubectl -n argocd-system get application $a -o jsonpath="{.metadata.name} {.metadata.finalizers}{'\n'}"; done`
+     must print only names. **If a finalizer is listed, stop**: remove it
+     (`kubectl patch … --type=json -p '[{"op":"remove","path":"/metadata/finalizers"}]'`)
+     before step 4.
+2. Pause auto-sync for everything: `hack/argocd-sync-window.py pause --all`. This includes
+   `default`, which holds `bootstrap` and all parents (old and new). Manual sync stays
+   allowed.
+3. Merge the PR.
+4. Delete the old parents **without cascading**:
+   `kubectl -n argocd-system delete application $OLD`. Check that all child Applications
+   still exist: 45 Applications left (52 today − 7 parents), including `bootstrap`. The children keep
+   running under their old AppProjects for now.
+5. Sync `bootstrap` manually (UI "Sync" or `argocd app sync bootstrap`). No prune is needed,
+   since the old parents are already gone. Expected: 7 new parents (`$NEW`), in project
+   `default` and therefore still paused.
+6. Sync each new parent manually, in layer order: init → core → platform → observability →
+   media → home → test. Each one creates its new AppProject, which has no sync window, so
+   its children auto-sync again. It also adopts the Namespaces (tracking-id is overwritten)
+   and updates the child Applications (`project`, `path`). The content is the same, so
+   children should end up Synced with no resource changes. Before syncing each parent, check
+   its diff: the only changes should be to Applications (project/path/tracking) and
+   Namespaces (tracking). There must be **no deletions**.
+7. `init` contains `argo-cd` with `disableAutoSync`: after its path changes, sync it by hand
    and check that the diff is empty first.
-6. Check: every Application is Synced/Healthy, with the new project and path. Compare against
-   the Phase 0 baseline.
-7. Delete the orphaned old AppProjects (`cluster-*-apps-apps`, `cluster-test-apps`). They
+8. Check: every Application is Synced/Healthy (apart from F2), with the new project and path.
+   Compare against the baseline (§8):
+   `kubectl -n argocd-system get applications -o custom-columns=NAME:.metadata.name,PROJECT:.spec.project,PATH:.spec.source.path,SYNC:.status.sync.status,HEALTH:.status.health.status`
+9. Delete the orphaned old AppProjects (`cluster-*-apps-apps`, `cluster-test-apps`). They
    still carry the deny window. First check that no Application references them:
    `kubectl -n argocd-system get applications -o json | jq -r '.items[].spec.project' | sort | uniq -c`.
-8. Resume: `hack/argocd-sync-window.py resume --all`. Check `status` shows all projects as
-   running.
+   An AppProject delete doesn't cascade to Applications, but it would break any app still
+   pointing at it. Then `kubectl -n argocd-system delete appproject <old>`.
+10. Resume: `hack/argocd-sync-window.py resume --all`. Check `status` shows all projects as
+    running.
 
-Rollback: revert the merge commit, pause again, sync `bootstrap`, then sync the old parents.
-This is the same procedure in reverse; names and paths are symmetrical.
+Rollback (before step 9): revert the merge commit, pause, delete the **new** parents with
+`kubectl delete application` (they are tracked by bootstrap, but they have no finalizer either,
+so check first), sync `bootstrap` (it recreates the old parents), then sync the old parents.
+After step 9, the old AppProjects are recreated by the old parents.
 
 ### Phase 4 — Docs and conventions
 
@@ -386,9 +447,9 @@ This is the same procedure in reverse; names and paths are symmetrical.
 | Phase | State | PR | Notes |
 |---|---|---|---|
 | 0 Live checks | done 2026-11-28 | – | no blockers; F1 delete hooks, F2 pre-existing drift |
-| 1 Cleanup | in review | #3284 | verify orphaned AppProject after merge |
-| 2 Template prep (optional) | todo | | needs a charts-repo release (app-of-apps-bootstrap) |
-| 3 Cutover | todo | | |
+| 1 Cleanup | done 2026-11-29 | #3284 | parent + AppProject removed by hand (F4) |
+| 2 Template prep (optional) | skipped (user, 2026-11-29) | | needs a charts-repo release (app-of-apps-bootstrap) |
+| 3 Cutover | branch ready, not committed | | merge only as step 3 of the cutover procedure |
 | 4 Docs | todo | | |
 | 5 Hardening (optional) | todo | | |
 | 6 Vault DR (optional) | todo | | |
@@ -417,6 +478,12 @@ anything surprising.
   yet): deleted `flux/` and `root/` (Q1 = yes), removed the empty `cluster-apps-apps` group,
   renamed the minio " copy" dashboard, removed the empty `descheduler/`. Next: commit/PR, then
   the after-merge checks in Phase 1 (orphaned AppProject).
+- **2026-11-29** — Phase 1 merged (#3284). `bootstrap` did not prune the empty parent; the
+  user deleted it and its AppProject by hand. Root cause: F4 (6 of 7 old parents have no
+  tracking-id). The cutover procedure was rewritten: delete old parents with `kubectl`
+  (non-cascading), then sync bootstrap and the new parents. Phase 2 skipped. Phase 3 branch
+  `refactor/app-groups-layout` is ready (moves, group files, references, render verified
+  equal), not committed yet. Next: commit/PR, then run the cutover procedure with the user.
 
 ## 8. Baseline (Phase 0, 2026-11-28)
 
