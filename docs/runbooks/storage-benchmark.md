@@ -21,7 +21,7 @@ which benchmarks the first volume against the second.
 | [`kbench-localpath-vs-longhorn.yaml`](storage-benchmark/kbench-localpath-vs-longhorn.yaml) | `local-path` | `longhorn` | `k3sworker06` |
 | [`kbench-localpath-vs-longhorn-test.yaml`](storage-benchmark/kbench-localpath-vs-longhorn-test.yaml) | `local-path` | `longhorn-test` | `k3sworker05` |
 
-`longhorn-test` is defined in `cluster-critical-apps/longhorn-system/templates/storageclass-test.yaml`
+`longhorn-test` is defined in `apps/10-core/longhorn-system/templates/storageclass-test.yaml`
 (3 replicas, `diskSelector: ssd`, pinned to `k3sworker05`, `dataLocality: best-effort`). Edit it to
 try different Longhorn parameters without touching the production `longhorn` class.
 

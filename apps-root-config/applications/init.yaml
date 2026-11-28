@@ -3,7 +3,7 @@ config:
   repository: https://github.com/mikevader/k3s-cluster-infra-apps.git
   # argocdNamespace: "argocd"
   # server: "https://kubernetes.default.svc"
-  subFolder: cluster-init-apps
+  subFolder: apps/00-init
   namespace:
     annotations: {}
     labels:

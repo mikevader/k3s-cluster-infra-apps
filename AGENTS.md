@@ -60,4 +60,4 @@ This is a multi-repo workspace for a home k3s cluster ecosystem. Six repos work 
 - Cluster domain: `framsburg.ch` (e.g., `k3s.framsburg.ch`, `rancher.framsburg.ch`)
 - Infrastructure: k3s with etcd, MetalLB for load balancing, Longhorn for storage, cert-manager for TLS, nginx ingress
 - Dashboard: every user-facing Ingress/IngressRoute/HTTPRoute gets `gethomepage.dev/*` annotations (`enabled`, `name`, `group`, `icon`, `description`) so it appears on `home.framsburg.ch`.
-  Groups: Home tab: Watch, Household, RPG; Admin tab: Media Automation, Downloads, Cluster, Observability, Identity & Secrets, Lab. Apps under `cluster-test/` start their description with `🧪 Test · `. See `docs/apps/homepage.md`.
+  Groups: Home tab: Watch, Household, RPG; Admin tab: Media Automation, Downloads, Cluster, Observability, Identity & Secrets, Lab. Apps under `apps/90-test/` start their description with `🧪 Test · `. See `docs/apps/homepage.md`.

@@ -3,7 +3,7 @@ config:
   repository: https://github.com/mikevader/k3s-cluster-infra-apps.git
   # argocdNamespace: "argocd"
   # server: "https://kubernetes.default.svc"
-  subFolder: cluster-media-apps
+  subFolder: apps/40-media
   namespace:
     annotations: {}
     labels:

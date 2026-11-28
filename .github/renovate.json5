@@ -10,7 +10,7 @@
   ],
   kubernetes: {
     managerFilePatterns: [
-      '/cluster-platform-apps/renovate/.+\\.yaml$/',
+      '/apps/20-platform/renovate/.+\\.yaml$/',
     ],
   },
   packageRules: [

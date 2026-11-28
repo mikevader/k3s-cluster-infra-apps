@@ -3,7 +3,7 @@ config:
   repository: https://github.com/mikevader/k3s-cluster-infra-apps.git
   # argocdNamespace: "argocd"
   # server: "https://kubernetes.default.svc"
-  subFolder: cluster-platform-apps
+  subFolder: apps/10-core
   namespace:
     annotations: {}
     labels:
@@ -26,22 +26,27 @@ config:
   #    kind: 'DaemonSet'
 
   applications:
-    authentik: {}
-    cnpg-system:
-      helmServerSideApply: true
-      serverSideDiff: true
-    external-secrets:
-      helmServerSideApply: true
-    headlamp: {}
-    reloader: {}
-    renovate: {}
-    sloth: {}
-    # tracing: {}
-    vault:
-      serverSideDiff: true
-      # vault server needs IPC_LOCK for mlock (alternative: disable_mlock in vault config)
-      podSecurity:
+    cert-manager: {}
+    error-pages: {}
+    democratic-csi:
+      # CSI node plugin: privileged, host namespaces, hostPath
+      podSecurity: &privileged
         enforce: privileged
         warn: privileged
-    vault-operator:
+    longhorn-system:
+      helmServerSideApply: true
       serverSideDiff: true
+      # engine image / CSI plugin / instance manager: privileged, hostPath
+      podSecurity: *privileged
+    metallb-system:
+      # FRR speaker: host network, NET_ADMIN/NET_RAW, hostPort
+      podSecurity: *privileged
+    nginx: {}
+    nvidia:
+      helmServerSideApply: true
+      serverSideDiff: true
+      # device plugin / feature discovery: privileged, hostPath
+      podSecurity: *privileged
+    snapshot-controller: {}
+    traefik: {}
+    # traefik-external: {}

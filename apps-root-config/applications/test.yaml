@@ -3,12 +3,12 @@ config:
   repository: https://github.com/mikevader/k3s-cluster-infra-apps.git
   # argocdNamespace: "argocd"
   # server: "https://kubernetes.default.svc"
-  subFolder: cluster-test
+  subFolder: apps/90-test
   namespace:
     annotations: {}
     labels:
-      # matched by the Vault role test-namespace (cluster-platform-apps/vault/templates/cr-raft.yaml)
-      # and excluded from vault-backend (cluster-platform-apps/external-secrets/templates/secret-store.yaml)
+      # matched by the Vault role test-namespace (apps/20-platform/vault/templates/cr-raft.yaml)
+      # and excluded from vault-backend (apps/20-platform/external-secrets/templates/secret-store.yaml)
       client: cluster-test
 
   # Guardrails: test apps must not be able to affect the rest of the cluster.
@@ -196,13 +196,13 @@ config:
                 port: 9000
     # bouncer: {}
     # test-helm-test:
-    #   path: cluster-test/test-helm
+    #   path: apps/90-test/test-helm
     #   destinationNamespace: test-helm-test
     # test-kustomize-test:
-    #   path: cluster-test/test-kustomize
+    #   path: apps/90-test/test-kustomize
     #   destinationNamespace: test-kustomize-test
     # test-raw-test:
-    #   path: cluster-test/test-raw
+    #   path: apps/90-test/test-raw
     # databases: {}
     # dmw-test: {}
     # firefly: {}

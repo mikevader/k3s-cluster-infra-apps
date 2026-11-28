@@ -150,7 +150,7 @@ traefik:
     #     default: true
     #   exposedPort: 139
     #   protocol: TCP
-    # SMB for the paperless scan drop-box (cluster-test/paperless). SMB has no SNI,
+    # SMB for the paperless scan drop-box (apps/90-test/paperless). SMB has no SNI,
     # so a single IngressRouteTCP with HostSNI(`*`) owns this entrypoint.
     smb:
       port: 8445
