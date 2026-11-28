@@ -3935,7 +3935,7 @@
 <h1 id="app-of-apps-groups-and-guardrails">App-of-apps groups and guardrails<a class="headerlink" href="#app-of-apps-groups-and-guardrails" title="Permanent link">&para;</a></h1>
 <p>Every Argo CD application belongs to a <strong>group</strong> (an app of apps). The chart
 <code>apps-root-config/applications</code> renders one group from its group file
-<code>apps-root-config/applications/cluster-*.yaml</code>, layered on top of the chart defaults in
+<code>apps-root-config/applications/&lt;group&gt;.yaml</code>, layered on top of the chart defaults in
 <code>apps-root-config/applications/values.yaml</code>. For each application the chart renders:</p>
 <ul>
 <li>the Argo CD <code>Application</code> (source path <code>&lt;subFolder&gt;/&lt;app&gt;</code>),</li>
@@ -4034,7 +4034,7 @@ app can't take resources, network access or secrets from the rest of the cluster
 </ul>
 <h3 id="adding-an-app-to-cluster-test">Adding an app to cluster-test<a class="headerlink" href="#adding-an-app-to-cluster-test" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Put the manifests in <code>cluster-test/&lt;app&gt;/</code> and add <code>&lt;app&gt;: {}</code> under <code>applications</code>.</li>
+<li>Put the manifests in <code>apps/90-test/&lt;app&gt;/</code> and add <code>&lt;app&gt;: {}</code> under <code>applications</code>.</li>
 <li>Render the app and check it fits the limits. Raise them per application, with a
    comment explaining why (see the existing apps).</li>
 <li>Secrets go to <code>secret/framsburg/test/&lt;app&gt;/...</code> and use

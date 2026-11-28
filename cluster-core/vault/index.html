@@ -3975,7 +3975,7 @@ and is valid for 1h. Check it with <code>vault token lookup</code>.</p>
 <p>The callback URL must be allowed in two places:</p>
 <ul>
 <li>the Vault OIDC role (<code>allowed_redirect_uris</code> in
-  <code>cluster-platform-apps/vault/templates/cr-raft.yaml</code>)</li>
+  <code>apps/20-platform/vault/templates/cr-raft.yaml</code>)</li>
 <li>the redirect URIs of the Vault provider in Authentik, which you set up by
   hand</li>
 </ul>
@@ -3997,8 +3997,8 @@ Removed roles and policies must be deleted by hand, see
 </ul>
 <h2 id="operations">Operations<a class="headerlink" href="#operations" title="Permanent link">&para;</a></h2>
 <p>Vault runs as a 3-node raft cluster (<code>vault-0..2</code> in namespace <code>vault</code>), managed by the
-bank-vaults operator (<code>cluster-platform-apps/vault-operator</code>) from the <code>Vault</code> CR in
-<code>cluster-platform-apps/vault/templates/cr-raft.yaml</code>.</p>
+bank-vaults operator (<code>apps/20-platform/vault-operator</code>) from the <code>Vault</code> CR in
+<code>apps/20-platform/vault/templates/cr-raft.yaml</code>.</p>
 <p>Most commands below need the root token. This helper runs the Vault CLI on a pod
 without printing the token:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>v<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>kubectl<span class="w"> </span>-n<span class="w"> </span>vault<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>vault-2<span class="w"> </span>-c<span class="w"> </span>vault<span class="w"> </span>--<span class="w"> </span>env<span class="w"> </span><span class="nv">VAULT_ADDR</span><span class="o">=</span>http://127.0.0.1:8200<span class="w"> </span><span class="se">\</span>
@@ -4034,8 +4034,8 @@ one node down at a time, and with only two healthy nodes that loses quorum.</p>
    page, and check the operator's
    <a href="https://github.com/bank-vaults/vault-operator/blob/main/VERSIONS.md">compatibility table</a>.</li>
 <li><strong>Bump the operator / bank-vaults sidecar first</strong>, if needed, as a separate commit:</li>
-<li>Operator: <code>version</code> in <code>cluster-platform-apps/vault-operator/Chart.yaml</code>.</li>
-<li>Sidecar: <code>bankVaults.image.tag</code> in <code>cluster-platform-apps/vault-operator/values.yaml</code>.</li>
+<li>Operator: <code>version</code> in <code>apps/20-platform/vault-operator/Chart.yaml</code>.</li>
+<li>Sidecar: <code>bankVaults.image.tag</code> in <code>apps/20-platform/vault-operator/values.yaml</code>.</li>
 </ol>
 <p>Wait until the pods have rolled and the health check passes.
 5. <strong>Bump <code>image:</code> in <code>cr-raft.yaml</code></strong>, one hop at a time for big jumps (for example

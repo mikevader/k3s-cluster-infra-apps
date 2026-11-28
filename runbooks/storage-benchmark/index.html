@@ -3903,7 +3903,7 @@ which benchmarks the first volume against the second.</p>
 </tr>
 </tbody>
 </table>
-<p><code>longhorn-test</code> is defined in <code>cluster-critical-apps/longhorn-system/templates/storageclass-test.yaml</code>
+<p><code>longhorn-test</code> is defined in <code>apps/10-core/longhorn-system/templates/storageclass-test.yaml</code>
 (3 replicas, <code>diskSelector: ssd</code>, pinned to <code>k3sworker05</code>, <code>dataLocality: best-effort</code>). Edit it to
 try different Longhorn parameters without touching the production <code>longhorn</code> class.</p>
 <details class="example">

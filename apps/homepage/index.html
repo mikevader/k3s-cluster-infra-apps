@@ -4122,7 +4122,7 @@
 <p>Start page for all cluster services at <a href="https://home.framsburg.ch">https://home.framsburg.ch</a>, powered by
 <a href="https://gethomepage.dev">Homepage</a> (gethomepage).</p>
 <ul>
-<li><strong>Chart:</strong> <code>cluster-utility-apps/homepage</code> (local chart, no upstream dependency)</li>
+<li><strong>Chart:</strong> <code>apps/50-home/homepage</code> (local chart, no upstream dependency)</li>
 <li><strong>Namespace:</strong> <code>homepage</code></li>
 <li><strong>Auth:</strong> Traefik middleware <code>authentik-authentik@kubernetescrd</code> (Authentik forward-auth)</li>
 <li><strong>Discovery:</strong> reads <code>gethomepage.dev/*</code> annotations from Ingresses, Traefik IngressRoutes and HTTPRoutes
@@ -4239,7 +4239,7 @@ for running the cluster. Everyone who passes Authentik sees both tabs.</p>
 </tbody>
 </table>
 <p>Group order, tabs and columns are set in <code>layout</code> of <code>settings.yaml</code> in
-<code>cluster-utility-apps/homepage/templates/configmap.yaml</code>. A group that isn't listed there ends up on the first tab,
+<code>apps/50-home/homepage/templates/configmap.yaml</code>. A group that isn't listed there ends up on the first tab,
 so add new groups to <code>layout</code> with their <code>tab</code>.</p>
 <h2 id="bookmarks">Bookmarks<a class="headerlink" href="#bookmarks" title="Permanent link">&para;</a></h2>
 <p>External links live in <code>bookmarks.yaml</code> in the same ConfigMap. Bookmark groups are laid out like service groups:</p>
@@ -4247,7 +4247,7 @@ so add new groups to <code>layout</code> with their <code>tab</code>.</p>
 <li><strong>Home:</strong> Weather &amp; Travel (MeteoSwiss, SBB), RPG Reference (D&amp;D Beyond, 5e.tools, Kobold Plus Fight Club)</li>
 <li><strong>Admin:</strong> GitOps (GitHub repos, Renovate dashboard, GHCR, docs), Network (OPNsense, TrueNAS), References</li>
 </ul>
-<p>Apps deployed from <code>cluster-test/</code> start their description with <code>🧪 Test ·</code> so they stand out on the dashboard.</p>
+<p>Apps deployed from <code>apps/90-test/</code> start their description with <code>🧪 Test ·</code> so they stand out on the dashboard.</p>
 <p>The header shows the cluster and per-node CPU/memory (<code>kubernetes</code>), Longhorn storage (<code>longhorn</code>, via the in-cluster
 <code>longhorn-frontend</code> service, URL under <code>providers.longhorn</code> in <code>settings.yaml</code>) and the Open-Meteo weather for Basel
 (<code>openmeteo</code>), set in <code>widgets.yaml</code>.
@@ -4266,7 +4266,7 @@ secret changes.</p>
 <tbody>
 <tr>
 <td><code>HOMEPAGE_VAR_ARGOCD_KEY</code></td>
-<td>ArgoCD local account <code>homepage</code> (<code>accounts.homepage: apiKey</code> in <code>cluster-init-apps/argo-cd/values.yaml</code>, read-only via <code>policy.default: role:readonly</code>)</td>
+<td>ArgoCD local account <code>homepage</code> (<code>accounts.homepage: apiKey</code> in <code>apps/00-init/argo-cd/values.yaml</code>, read-only via <code>policy.default: role:readonly</code>)</td>
 </tr>
 <tr>
 <td><code>HOMEPAGE_VAR_JELLYFIN_KEY</code></td>
@@ -4319,7 +4319,7 @@ SABnzbd is the exception: its host whitelist rejects the service hostname, so th
 <code>https://sabnzbd.framsburg.ch</code>.</p>
 <h3 id="create-the-argocd-token">Create the ArgoCD token<a class="headerlink" href="#create-the-argocd-token" title="Permanent link">&para;</a></h3>
 <p><code>argocd-secret</code> is fully owned by the <code>argocd-secret-ext</code> ExternalSecret
-(<code>cluster-init-apps/argo-cd/templates/argocd-secret-ext.yaml</code>). It rewrites the
+(<code>apps/00-init/argo-cd/templates/argocd-secret-ext.yaml</code>). It rewrites the
 secret from Vault every minute.</p>
 <p>ArgoCD only accepts a token whose ID is listed in <code>accounts.homepage.tokens</code>. The
 entry that <code>argocd account generate-token</code> writes disappears on the next refresh,
