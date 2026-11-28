@@ -316,6 +316,11 @@ Branch `refactor/app-groups-layout` (from `master` at `66b38d9e`, 2026-11-29).
       - Delete `cluster-rpg-apps.yaml`.
 - [x] `apps-root-config/bootstrap/values.yaml`: replace `config.bootstrap` with
       `init, core, platform, observability, media, home, test` (+ syncWave if Phase 2 added it).
+- [x] CI: Lint failed at first. yamllint hit syntax errors on 4 Helm templates (Go template
+      syntax) that only got linted because the move touches every file. With the user's OK,
+      `apps/*/*/templates/` was added to the yamllint `ignore` list in
+      `.github/linter/yamllint/.yamllint.yaml` (commit "ci(lint): skip Helm templates in
+      yamllint"). Lint is green now.
 - [x] Committed, pushed, PR #3285. **Don't merge** until the cutover procedure below starts (step 3).
 - [ ] Don't bump the app-of-apps chart versions in the same PR. If Renovate has an open PR for
       `app-of-apps` / `app-of-apps-bootstrap`, merge or hold it **before** the cutover, so
@@ -484,6 +489,9 @@ anything surprising.
   (non-cascading), then sync bootstrap and the new parents. Phase 2 skipped. Phase 3 branch
   `refactor/app-groups-layout` is ready (moves, group files, references, render verified
   equal), not committed yet. Next: commit/PR, then run the cutover procedure with the user.
+- **2026-11-29** — PR #3285 opened. Lint was red because of 4 Helm templates that yamllint
+  can't parse; Helm templates are now ignored by yamllint (user's choice), and Lint is green.
+  Next: run the cutover procedure (Phase 3) with the user. Don't merge before step 3.
 
 ## 8. Baseline (Phase 0, 2026-11-28)
 
