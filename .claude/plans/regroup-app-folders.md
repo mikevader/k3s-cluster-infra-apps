@@ -1,6 +1,6 @@
 # Plan: regroup and rename the app-of-apps folders
 
-Status: **Phase 1 in progress (changes ready, not committed)** · Created 2026-11-28 · Last updated 2026-11-28 (revised after PR #3280, app-of-apps charts extracted)
+Status: **Phase 1 in review (PR #3284)** · Created 2026-11-28 · Last updated 2026-11-28 (revised after PR #3280, app-of-apps charts extracted)
 
 This file is the single source of truth for this piece of work. A new session should be able to
 continue from here without the original conversation. **Update the Progress checkboxes and the
@@ -213,7 +213,7 @@ Branch `chore/app-groups-phase1-cleanup` (from `master`, 2026-11-28).
 - [x] Renamed `cluster-critical-apps/minio/dashboard-minio-server-metrics-cm copy.yaml` →
       `dashboard-minio-server-metrics-cm.yaml` (`git mv`). It's a plain directory app, so the
       file name has no effect at runtime.
-- [ ] Commit, push, PR (waiting for the user's go-ahead).
+- [x] Committed, pushed, PR #3284.
 - [ ] After merge, verify (this is also a **dry run of the cutover mechanism**):
       1. `bootstrap` prunes Application `cluster-apps-apps-apps`. It has no finalizer, so the
          delete does not cascade. Check it's gone:
@@ -386,7 +386,7 @@ This is the same procedure in reverse; names and paths are symmetrical.
 | Phase | State | PR | Notes |
 |---|---|---|---|
 | 0 Live checks | done 2026-11-28 | – | no blockers; F1 delete hooks, F2 pre-existing drift |
-| 1 Cleanup | changes ready on branch `chore/app-groups-phase1-cleanup` | | verify orphaned AppProject after merge |
+| 1 Cleanup | in review | #3284 | verify orphaned AppProject after merge |
 | 2 Template prep (optional) | todo | | needs a charts-repo release (app-of-apps-bootstrap) |
 | 3 Cutover | todo | | |
 | 4 Docs | todo | | |
