@@ -35,7 +35,7 @@ Use **Homepage** with a single instance behind the `authentik-authentik@kubernet
 
 - Services opt in with `gethomepage.dev/*` annotations committed alongside the app. No operator (e.g. Kyverno) is
   needed. The annotations are explicit and already existed on several apps.
-- Its own chart (`cluster-utility-apps/homepage`) instead of a third-party chart. Renovate keeps the image pin current.
+- Its own chart (`apps/50-home/homepage`) instead of a third-party chart. Renovate keeps the image pin current.
 
 ## Consequences
 

@@ -48,7 +48,7 @@ to `chmod 3773` in `samba-deployment.yaml`.
    redirect URI `https://paperless.framsburg.ch/accounts/oidc/authentik/login/callback/`.
 3. **DNS**: `paperless.framsburg.ch` and `scan.framsburg.ch` → Traefik LB `192.168.42.150`.
 4. **Traefik**: the `smb` entrypoint is exposed on port 445
-   (`cluster-critical-apps/traefik/values.yaml`).
+   (`apps/10-core/traefik/values.yaml`).
 
 ## Client setup
 

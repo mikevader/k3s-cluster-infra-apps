@@ -3,7 +3,7 @@ config:
   repository: https://github.com/mikevader/k3s-cluster-infra-apps.git
   # argocdNamespace: "argocd"
   # server: "https://kubernetes.default.svc"
-  subFolder: cluster-utility-apps
+  subFolder: apps/50-home
   namespace:
     annotations: {}
     labels:
@@ -29,4 +29,4 @@ config:
     actual: {}
     mealie: {}
     homepage: {}
-    uptime-kuma: {}
+    dmw: {}

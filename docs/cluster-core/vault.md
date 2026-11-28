@@ -147,7 +147,7 @@ and is valid for 1h. Check it with `vault token lookup`.
 The callback URL must be allowed in two places:
 
 - the Vault OIDC role (`allowed_redirect_uris` in
-  `cluster-platform-apps/vault/templates/cr-raft.yaml`)
+  `apps/20-platform/vault/templates/cr-raft.yaml`)
 - the redirect URIs of the Vault provider in Authentik, which you set up by
   hand
 
@@ -174,8 +174,8 @@ Removed roles and policies must be deleted by hand, see
 ## Operations
 
 Vault runs as a 3-node raft cluster (`vault-0..2` in namespace `vault`), managed by the
-bank-vaults operator (`cluster-platform-apps/vault-operator`) from the `Vault` CR in
-`cluster-platform-apps/vault/templates/cr-raft.yaml`.
+bank-vaults operator (`apps/20-platform/vault-operator`) from the `Vault` CR in
+`apps/20-platform/vault/templates/cr-raft.yaml`.
 
 Most commands below need the root token. This helper runs the Vault CLI on a pod
 without printing the token:
@@ -223,8 +223,8 @@ one node down at a time, and with only two healthy nodes that loses quorum.
    page, and check the operator's
    [compatibility table](https://github.com/bank-vaults/vault-operator/blob/main/VERSIONS.md).
 4. **Bump the operator / bank-vaults sidecar first**, if needed, as a separate commit:
-   - Operator: `version` in `cluster-platform-apps/vault-operator/Chart.yaml`.
-   - Sidecar: `bankVaults.image.tag` in `cluster-platform-apps/vault-operator/values.yaml`.
+   - Operator: `version` in `apps/20-platform/vault-operator/Chart.yaml`.
+   - Sidecar: `bankVaults.image.tag` in `apps/20-platform/vault-operator/values.yaml`.
 
    Wait until the pods have rolled and the health check passes.
 5. **Bump `image:` in `cr-raft.yaml`**, one hop at a time for big jumps (for example

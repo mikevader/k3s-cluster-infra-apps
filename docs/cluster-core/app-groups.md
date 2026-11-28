@@ -2,7 +2,7 @@
 
 Every Argo CD application belongs to a **group** (an app of apps). The chart
 `apps-root-config/applications` renders one group from its group file
-`apps-root-config/applications/cluster-*.yaml`, layered on top of the chart defaults in
+`apps-root-config/applications/<group>.yaml`, layered on top of the chart defaults in
 `apps-root-config/applications/values.yaml`. For each application the chart renders:
 
 - the Argo CD `Application` (source path `<subFolder>/<app>`),
@@ -72,7 +72,7 @@ app can't take resources, network access or secrets from the rest of the cluster
 
 ### Adding an app to cluster-test
 
-1. Put the manifests in `cluster-test/<app>/` and add `<app>: {}` under `applications`.
+1. Put the manifests in `apps/90-test/<app>/` and add `<app>: {}` under `applications`.
 2. Render the app and check it fits the limits. Raise them per application, with a
    comment explaining why (see the existing apps).
 3. Secrets go to `secret/framsburg/test/<app>/...` and use

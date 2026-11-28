@@ -3,7 +3,7 @@
 Start page for all cluster services at <https://home.framsburg.ch>, powered by
 [Homepage](https://gethomepage.dev) (gethomepage).
 
-- **Chart:** `cluster-utility-apps/homepage` (local chart, no upstream dependency)
+- **Chart:** `apps/50-home/homepage` (local chart, no upstream dependency)
 - **Namespace:** `homepage`
 - **Auth:** Traefik middleware `authentik-authentik@kubernetescrd` (Authentik forward-auth)
 - **Discovery:** reads `gethomepage.dev/*` annotations from Ingresses, Traefik IngressRoutes and HTTPRoutes
@@ -61,7 +61,7 @@ for running the cluster. Everyone who passes Authentik sees both tabs.
 | Admin | Lab | Test and debug tools (httpbin) |
 
 Group order, tabs and columns are set in `layout` of `settings.yaml` in
-`cluster-utility-apps/homepage/templates/configmap.yaml`. A group that isn't listed there ends up on the first tab,
+`apps/50-home/homepage/templates/configmap.yaml`. A group that isn't listed there ends up on the first tab,
 so add new groups to `layout` with their `tab`.
 
 ## Bookmarks
@@ -71,7 +71,7 @@ External links live in `bookmarks.yaml` in the same ConfigMap. Bookmark groups a
 - **Home:** Weather & Travel (MeteoSwiss, SBB), RPG Reference (D&D Beyond, 5e.tools, Kobold Plus Fight Club)
 - **Admin:** GitOps (GitHub repos, Renovate dashboard, GHCR, docs), Network (OPNsense, TrueNAS), References
 
-Apps deployed from `cluster-test/` start their description with `🧪 Test · ` so they stand out on the dashboard.
+Apps deployed from `apps/90-test/` start their description with `🧪 Test · ` so they stand out on the dashboard.
 
 The header shows the cluster and per-node CPU/memory (`kubernetes`), Longhorn storage (`longhorn`, via the in-cluster
 `longhorn-frontend` service, URL under `providers.longhorn` in `settings.yaml`) and the Open-Meteo weather for Basel
@@ -86,7 +86,7 @@ secret changes.
 
 | Vault property | Where it comes from |
 | --- | --- |
-| `HOMEPAGE_VAR_ARGOCD_KEY` | ArgoCD local account `homepage` (`accounts.homepage: apiKey` in `cluster-init-apps/argo-cd/values.yaml`, read-only via `policy.default: role:readonly`) |
+| `HOMEPAGE_VAR_ARGOCD_KEY` | ArgoCD local account `homepage` (`accounts.homepage: apiKey` in `apps/00-init/argo-cd/values.yaml`, read-only via `policy.default: role:readonly`) |
 | `HOMEPAGE_VAR_JELLYFIN_KEY` | Jellyfin → Dashboard → API Keys |
 | `HOMEPAGE_VAR_PLEX_KEY` | Plex token of the server owner (see below) |
 | `HOMEPAGE_VAR_RADARR_KEY` | Radarr → Settings → General → API Key |
@@ -106,7 +106,7 @@ SABnzbd is the exception: its host whitelist rejects the service hostname, so th
 ### Create the ArgoCD token
 
 `argocd-secret` is fully owned by the `argocd-secret-ext` ExternalSecret
-(`cluster-init-apps/argo-cd/templates/argocd-secret-ext.yaml`). It rewrites the
+(`apps/00-init/argo-cd/templates/argocd-secret-ext.yaml`). It rewrites the
 secret from Vault every minute.
 
 ArgoCD only accepts a token whose ID is listed in `accounts.homepage.tokens`. The

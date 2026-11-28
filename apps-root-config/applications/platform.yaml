@@ -3,7 +3,7 @@ config:
   repository: https://github.com/mikevader/k3s-cluster-infra-apps.git
   # argocdNamespace: "argocd"
   # server: "https://kubernetes.default.svc"
-  subFolder: cluster-rpg-apps
+  subFolder: apps/20-platform
   namespace:
     annotations: {}
     labels:
@@ -26,4 +26,21 @@ config:
   #    kind: 'DaemonSet'
 
   applications:
-    dmw: {}
+    authentik: {}
+    cnpg-system:
+      helmServerSideApply: true
+      serverSideDiff: true
+    external-secrets:
+      helmServerSideApply: true
+    headlamp: {}
+    reloader: {}
+    renovate: {}
+    # tracing: {}
+    vault:
+      serverSideDiff: true
+      # vault server needs IPC_LOCK for mlock (alternative: disable_mlock in vault config)
+      podSecurity:
+        enforce: privileged
+        warn: privileged
+    vault-operator:
+      serverSideDiff: true

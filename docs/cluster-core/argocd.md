@@ -203,7 +203,7 @@ move aka remove it from the old folder as the old application still exists and
 would sync your change aka remove the app!
 
 Add your app to the new app of apps for example under `config.applications` in
-`apps-root-config/applications/cluster-utility-apps.yaml`
+`apps-root-config/applications/home.yaml`
 
 **This assumes the application name has not changed!**. You can now remove the
 app files from the old folder.

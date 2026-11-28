@@ -35,7 +35,7 @@ That will create the very basic setup for External Secrets.
 The store is the connection to Vault. There are two kinds:
 
 - **ClusterSecretStore `vault-backend`**
-  (`cluster-platform-apps/external-secrets/templates/secret-store.yaml`) for production
+  (`apps/20-platform/external-secrets/templates/secret-store.yaml`) for production
   apps. It logs in with Vault role `externalsecrets` (policy `framsburg_read`: read-only on
   `secret/framsburg/*`). Its `conditions` refuse namespaces labelled `client=cluster-test`.
 - **SecretStore `vault`** in every `cluster-test` namespace, rendered by
@@ -46,7 +46,7 @@ The store is the connection to Vault. There are two kinds:
   (ClusterRole `vault-namespace-reader`).
 
 Policies and roles are defined in `externalConfig` of
-`cluster-platform-apps/vault/templates/cr-raft.yaml`.
+`apps/20-platform/vault/templates/cr-raft.yaml`.
 
 !!! warning "Removed roles and policies stay in Vault"
     The bank-vaults configurer creates and updates roles and policies, but never deletes
