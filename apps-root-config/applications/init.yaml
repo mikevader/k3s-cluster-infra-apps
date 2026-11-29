@@ -32,7 +32,8 @@ config:
     argo-cd:
       disableNamespaceCreation: true
       destinationNamespace: argocd-system
-      disableAutoSync: true
+      # auto-sync and self-heal Argo CD itself, but never prune its own resources
+      automatedPrune: false
       # ignoreDifferences:
       #   - group: ""
       #     name: argocd-secret
