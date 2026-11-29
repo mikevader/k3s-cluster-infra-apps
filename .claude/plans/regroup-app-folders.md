@@ -450,9 +450,15 @@ Phase 3; this phase covers the narrative.
 
 ### Phase 5 — Optional hardening of groups
 
-- [ ] Ask Q3. If yes: `home` and `media` get no `*` `clusterResourceWhitelist` (list only what
-      they need; check with `helm template` of each app for cluster-scoped kinds) and stricter
-      `podSecurity`. Do this per app, after checking each app's pods actually pass.
+- [x] Ask Q3 (2026-11-29): tighten both AppProjects; `restricted` only for homepage + actual.
+- [x] `media`: `allowAllNamespaces: false` (destination `plex` only), `clusterResourceWhitelist: []`.
+- [x] `home`: `allowAllNamespaces: false`, whitelist only ClusterRole/ClusterRoleBinding `homepage`.
+- [x] `enforce: restricted` for homepage (already passes) and actual (`podSecurityContext.seccompProfile:
+      RuntimeDefault`, its only gap). Checked with `kubectl create --dry-run=server` of the rendered
+      Deployment under another name (the namespace warns at `restricted`).
+- [ ] Later, per app: plex group (9 of 10 pods fail `restricted`; filebrowser runs as root), mealie,
+      dmw. Find gaps with `kubectl label --dry-run=server --overwrite ns <ns>
+      pod-security.kubernetes.io/enforce=restricted`.
 
 ### Phase 6 — Vault disaster-recovery gaps (independent of the folder layout)
 
@@ -473,8 +479,8 @@ Phase 3; this phase covers the narrative.
 | 1 Cleanup | done 2026-11-29 | #3284 | parent + AppProject removed by hand (F4) |
 | 2 Template prep (optional) | skipped (user, 2026-11-29) | | needs a charts-repo release (app-of-apps-bootstrap) |
 | 3 Cutover | done 2026-11-29 | #3285 | all 7 groups migrated, old parents/projects removed; F5, F6 found |
-| 4 Docs | in review | #3286 | lint green |
-| 5 Hardening (optional) | todo | | |
+| 4 Docs | done 2026-11-29 | #3286 | |
+| 5 Hardening (optional) | in review | | AppProjects media/home; restricted for homepage + actual |
 | 6 Vault DR (optional) | todo | | |
 
 ## 7. Log
@@ -658,8 +664,12 @@ anything surprising.
   auto-sync + self-heal, no prune. Needed a chart fix first: `default true` turned
   `automatedPrune: false` into `true` (charts #882, app-of-apps 1.0.1). Infra PR: chart 1.0.1,
   `init.yaml` argo-cd `disableAutoSync: true` → `automatedPrune: false`; the only render change
-  across all 7 groups is argo-cd's new syncPolicy. After merge: check that the live `retry`
-  (not in last-applied, so kept) is removed or kept on purpose.
+  across all 7 groups is argo-cd's new syncPolicy. Merged (#3292): live policy is now
+  `ApplyOutOfSyncOnly`, prune false, selfHeal true. The 2023 `retry` (10×, 1m→16m) stays live
+  on purpose (user, 2026-11-29); it is not in git (the chart has no retry option).
+- **2026-11-29** — Phase 5 (details in its section): media/home AppProjects tightened,
+  homepage + actual enforce `restricted`. Render diff: only the two AppProjects and the
+  `enforce` label of namespaces actual and homepage.
 
 ## 8. Baseline (Phase 0, 2026-11-28)
 
