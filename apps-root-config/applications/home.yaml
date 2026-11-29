@@ -11,22 +11,34 @@ config:
 
   enableDefaultNetworkPolicy: false
   enableDefaultLimitRange: false
-  allowAllNamespaces: true
+  # deploy only to the apps' destination namespaces
+  allowAllNamespaces: false
 
   roleBindings:
   #  - groupName: "team1"
   #    clusterRoleName: "admin"
 
+  # only homepage owns cluster-scoped objects (RBAC to read ingresses/pods for the dashboard)
   clusterResourceWhitelist:
-    - group: '*'
-      kind: '*'
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: homepage
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: homepage
 
   namespaceResourceBlacklist:
   #  - group: 'apps'
   #    kind: 'DaemonSet'
 
   applications:
-    actual: {}
+    actual:
+      # pods pass `restricted` (seccompProfile set in apps/50-home/actual/values.yaml)
+      podSecurity:
+        enforce: restricted
     mealie: {}
-    homepage: {}
+    homepage:
+      # pods pass `restricted`
+      podSecurity:
+        enforce: restricted
     dmw: {}

@@ -11,15 +11,15 @@ config:
 
   enableDefaultNetworkPolicy: false
   enableDefaultLimitRange: false
-  allowAllNamespaces: true
+  # deploy only to the apps' destination namespaces
+  allowAllNamespaces: false
 
   roleBindings:
   #  - groupName: "team1"
   #    clusterRoleName: "admin"
 
-  clusterResourceWhitelist:
-    - group: '*'
-      kind: '*'
+  # media apps own no cluster-scoped objects
+  clusterResourceWhitelist: []
 
   namespaceResourceBlacklist:
   #  - group: 'apps'

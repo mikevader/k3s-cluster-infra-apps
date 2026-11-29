@@ -7,6 +7,11 @@ actual:
   podAnnotations:
     reloader.stakater.com/auto: "true"
 
+  # merged with the chart's fsGroup; the only thing missing for Pod Security `restricted`
+  podSecurityContext:
+    seccompProfile:
+      type: RuntimeDefault
+
   image:
     # renovate: actualbudget/actual-server
     tag: 26.11.0
