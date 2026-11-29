@@ -1,6 +1,6 @@
 # Plan: regroup and rename the app-of-apps folders
 
-Status: **Phase 4 in progress (docs branch); follow-ups listed in the log** · Created 2026-11-28 · Last updated 2026-11-29
+Status: **Phase 4 in review (PR #3286); then follow-ups (see log)** · Created 2026-11-28 · Last updated 2026-11-29
 
 This file is the single source of truth for this piece of work. A new session should be able to
 continue from here without the original conversation. **Update the Progress checkboxes and the
@@ -473,7 +473,7 @@ Phase 3; this phase covers the narrative.
 | 1 Cleanup | done 2026-11-29 | #3284 | parent + AppProject removed by hand (F4) |
 | 2 Template prep (optional) | skipped (user, 2026-11-29) | | needs a charts-repo release (app-of-apps-bootstrap) |
 | 3 Cutover | done 2026-11-29 | #3285 | all 7 groups migrated, old parents/projects removed; F5, F6 found |
-| 4 Docs | in progress | | branch docs/app-groups-phase4 |
+| 4 Docs | in review | #3286 | lint green |
 | 5 Hardening (optional) | todo | | |
 | 6 Vault DR (optional) | todo | | |
 
