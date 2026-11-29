@@ -160,6 +160,7 @@ nav:
           - Security Camera: apps/securitycam.md
           - Rails Demo: apps/rails-app.md
   - Decisions:
+      - App Group Layout: adr/app-group-layout.md
       - Homepage Dashboard: adr/homepage-dashboard.md
       - Storage Network: adr/storage-network.md
   - How-To Guides:

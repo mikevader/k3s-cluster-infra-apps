@@ -229,41 +229,52 @@ graph LR
 
 ```
 k3s-cluster-infra-apps/
-├── apps-root-config/          # ArgoCD ApplicationSets
-│   └── applications/          # App of Apps pattern
-├── cluster-init-apps/         # Bootstrap (MetalLB, cert-manager)
-├── cluster-critical-apps/     # Core infra (Traefik, Longhorn, etc)
-├── cluster-platform-apps/     # Platform services
-└── cluster-*-apps/            # Application groups
+├── apps-root-config/
+│   ├── bootstrap/             # one parent Application per group
+│   └── applications/          # group files <group>.yaml (app of apps)
+└── apps/
+    ├── 00-init/               # Argo CD, cluster resources
+    ├── 10-core/               # MetalLB, cert-manager, Traefik, Longhorn, GPU
+    ├── 20-platform/           # Vault, External Secrets, authentik, CNPG
+    ├── 30-observability/      # Prometheus/Grafana, Loki, Promtail, Uptime Kuma
+    ├── 40-media/              # Plex and media automation
+    ├── 50-home/               # household apps, dashboard
+    └── 90-test/               # apps being tried out (guardrails on)
 ```
+
+See [App-of-apps groups](../cluster-core/app-groups.md) for what goes into which group.
 
 ### Deployment Layers
 
-1. **Layer 0 (Manual)**: k3s cluster + ArgoCD installation
-2. **Layer 1 (ArgoCD)**: cluster-init-apps (MetalLB, cert-manager)
-3. **Layer 2 (ArgoCD)**: cluster-critical-apps (Traefik, Longhorn, Vault)
-4. **Layer 3 (ArgoCD)**: cluster-platform-apps (Monitoring, databases)
-5. **Layer 4 (ArgoCD)**: Applications
+1. **Manual**: k3s cluster + Argo CD installation, then the `bootstrap` Application
+2. **init** (`apps/00-init`): Argo CD itself, cluster resources
+3. **core** (`apps/10-core`): MetalLB, cert-manager, Traefik, nginx, Longhorn, democratic-csi, NVIDIA
+4. **platform** (`apps/20-platform`): Vault, External Secrets, authentik, CNPG
+5. **observability** (`apps/30-observability`): monitoring stack, Loki, Promtail, Sloth, Uptime Kuma
+6. **Applications**: media (`apps/40-media`), home (`apps/50-home`), test (`apps/90-test`)
+
+Argo CD doesn't wait for one layer before syncing the next. Several core apps read their
+secrets from Vault (platform) and retry until it is available.
 
 ### Application Dependencies
 
 ```mermaid
 graph TD
-    subgraph "Layer 1: cluster-init-apps"
+    subgraph "core"
         CertManager[cert-manager]
-    end
-
-    subgraph "Layer 2: cluster-critical-apps"
         Traefik[traefik]
         Longhorn[longhorn]
+    end
+
+    subgraph "platform"
+        Vault[vault]
+        Authentik[authentik]
+    end
+
+    subgraph "observability"
         MonitoringStack[monitoring-stack]
         Loki[loki]
         Promtail[promtail]
-    end
-
-    subgraph "Layer 3: cluster-platform-apps"
-        Vault[vault]
-        Authentik[authentik]
     end
 
     CertManager --> MonitoringStack
