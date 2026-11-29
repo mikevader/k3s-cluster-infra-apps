@@ -480,7 +480,7 @@ Phase 3; this phase covers the narrative.
 | 2 Template prep (optional) | skipped (user, 2026-11-29) | | needs a charts-repo release (app-of-apps-bootstrap) |
 | 3 Cutover | done 2026-11-29 | #3285 | all 7 groups migrated, old parents/projects removed; F5, F6 found |
 | 4 Docs | done 2026-11-29 | #3286 | |
-| 5 Hardening (optional) | in review | | AppProjects media/home; restricted for homepage + actual |
+| 5 Hardening (optional) | in review | #3293 | AppProjects media/home; restricted for homepage + actual |
 | 6 Vault DR (optional) | todo | | |
 
 ## 7. Log
