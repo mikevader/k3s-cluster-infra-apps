@@ -651,6 +651,15 @@ anything surprising.
   (reset with `grafana cli admin reset-admin-password` if unknown). Gotcha: `argocd --core app
   diff` prints nothing and exits 0 when it can't reach Argo's internals (i/o timeout; visible
   with `--loglevel debug`), so it is not evidence of "no diff".
+- **2026-11-29** — F6 argo-cd auto-sync. Live syncPolicy (selfHeal, no prune, retry 10×,
+  `CreateNamespace=true`, `ServerSideApply=false`) was written in 2023 by
+  `argocd-applicationset-controller` (no ApplicationSet exists any more); `init-apps` never
+  removed it because its client-side apply only manages fields in last-applied. Decision:
+  auto-sync + self-heal, no prune. Needed a chart fix first: `default true` turned
+  `automatedPrune: false` into `true` (charts #882, app-of-apps 1.0.1). Infra PR: chart 1.0.1,
+  `init.yaml` argo-cd `disableAutoSync: true` → `automatedPrune: false`; the only render change
+  across all 7 groups is argo-cd's new syncPolicy. After merge: check that the live `retry`
+  (not in last-applied, so kept) is removed or kept on purpose.
 
 ## 8. Baseline (Phase 0, 2026-11-28)
 
