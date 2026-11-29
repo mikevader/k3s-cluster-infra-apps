@@ -1,9 +1,11 @@
 # App-of-apps groups and guardrails
 
 Every Argo CD application belongs to a **group** (an app of apps). The chart
-`apps-root-config/applications` renders one group from its group file
-`apps-root-config/applications/<group>.yaml`, layered on top of the chart defaults in
-`apps-root-config/applications/values.yaml`. For each application the chart renders:
+`apps-root-config/applications` (a wrapper around the published
+[app-of-apps](https://github.com/mikevader/charts/tree/master/charts/stable/app-of-apps)
+chart, values under `config:`) renders one group from its group file
+`apps-root-config/applications/<group>.yaml`, layered on top of the chart defaults in the
+app-of-apps chart's `values.yaml`. For each application the chart renders:
 
 - the Argo CD `Application` (source path `<subFolder>/<app>`),
 - its `Namespace`, with Pod Security Admission labels and the group's namespace labels,
@@ -13,10 +15,29 @@ Every Argo CD application belongs to a **group** (an app of apps). The chart
 Parent apps live in the `default` project. The guardrails are owned by the parent, not by
 the application, so an application can't remove or loosen them.
 
+## Groups
+
+Groups are layers. The folder number orders them for people; Argo CD doesn't use it
+(group files, parent Applications and AppProjects carry no number).
+
+| Folder | Group file | Parent / AppProject | What goes there |
+|---|---|---|---|
+| `apps/00-init/` | `init.yaml` | `init-apps` | Argo CD itself and cluster bootstrap (`onRemoval: preserve`) |
+| `apps/10-core/` | `core.yaml` | `core-apps` | networking, ingress, certificates, storage, GPU |
+| `apps/20-platform/` | `platform.yaml` | `platform-apps` | services other apps consume: Vault, ESO, authentik, CNPG, tooling |
+| `apps/30-observability/` | `observability.yaml` | `observability-apps` | metrics, logs, alerts, uptime, monitoring of external systems |
+| `apps/40-media/` | `media.yaml` | `media-apps` | Plex and the media automation (namespace `plex`) |
+| `apps/50-home/` | `home.yaml` | `home-apps` | user-facing household apps and the dashboard |
+| `apps/90-test/` | `test.yaml` | `test-apps` | apps being tried out, with every guardrail on (see below) |
+
+Pick the group by what the app *is*, not by how important it feels. A group only needs
+its own file when its policy differs (guardrails, `onRemoval`); see
+[ADR: app group layout](../adr/app-group-layout.md).
+
 ## Guardrails
 
-Each guardrail is switched on per group and configured in `values.yaml`, where every key is
-commented.
+Each guardrail is switched on per group and configured in the app-of-apps chart's
+`values.yaml`, where every key is commented.
 
 | Switch (group file) | Renders | Setting |
 |---|---|---|
@@ -32,7 +53,7 @@ commented.
 
 `limitRange`, `resourceQuota`, `networkPolicy` and `vaultSecretStore` can be set per
 application. The application's value is **overlaid** on the group's (helper
-`apps.appSetting` in `templates/_helper.tpl`):
+`apps.appSetting` in the chart's `templates/_helpers.tpl`):
 
 - maps merge key by key, so you only list the keys you change;
 - lists and scalars replace the group's value: an application `limitRange.limits` replaces
@@ -40,16 +61,17 @@ application. The application's value is **overlaid** on the group's (helper
 - `false`, `0` and empty values from the application win, unlike Helm's `mergeOverwrite`.
 
 ```yaml
-applications:
-  openclaw:
-    resourceQuota:
-      hard:
-        requests.storage: 50Gi    # the other quota keys stay as in the group
+config:
+  applications:
+    openclaw:
+      resourceQuota:
+        hard:
+          requests.storage: 50Gi    # the other quota keys stay as in the group
 ```
 
-## cluster-test
+## Test group
 
-`cluster-test` is for apps that are tried out. It switches on every guardrail, so a test
+The test group (`apps/90-test/`) is for apps that are tried out. It switches on every guardrail, so a test
 app can't take resources, network access or secrets from the rest of the cluster:
 
 - **Namespaces:** deploys only to its own applications' namespaces. Namespaces are labelled
@@ -70,9 +92,10 @@ app can't take resources, network access or secrets from the rest of the cluster
   so an app can't loosen its own guardrails or reach Vault around its SecretStore.
 - **Removal:** `onRemoval: delete`; removing an app deletes it right away.
 
-### Adding an app to cluster-test
+### Adding an app to the test group
 
-1. Put the manifests in `apps/90-test/<app>/` and add `<app>: {}` under `applications`.
+1. Put the manifests in `apps/90-test/<app>/` and add `<app>: {}` under `config.applications`
+   in `test.yaml`.
 2. Render the app and check it fits the limits. Raise them per application, with a
    comment explaining why (see the existing apps).
 3. Secrets go to `secret/framsburg/test/<app>/...` and use
@@ -89,5 +112,26 @@ app can't take resources, network access or secrets from the rest of the cluster
 
 !!! note "Moving an app between groups"
     See [Argo CD → Add app to app of apps](argocd.md#add-app-to-app-of-apps). Moving an app
-    into `cluster-test` also moves its secrets: copy them to `framsburg/test/<app>/` first
+    into the test group also moves its secrets: copy them to `framsburg/test/<app>/` first
     (`hack/vault-kv-mv.sh --copy`).
+
+## Adding, renaming or removing a group
+
+A group is an entry in `config.bootstrap` of `apps-root-config/bootstrap/values.yaml` plus
+its group file. `bootstrap` renders the parent Application `<group>-apps`, and the parent
+renders the AppProject `<group>-apps`.
+
+- **Parent Applications have no finalizer.** Deleting one removes only the parent; its
+  child Applications and namespaces keep running. That makes a rename a hand-over: delete
+  the old parent, then let the new one adopt the children.
+- **Delete a parent only with `kubectl -n argocd-system delete application <group>-apps`.**
+  The Argo CD UI and `argocd app delete` default to a cascading delete, which removes every
+  application of the group (and runs delete hooks, for example Longhorn's uninstall job).
+  With the CLI, pass `--cascade=false`.
+- **The AppProject stays behind** when its parent is deleted. Remove it by hand once no
+  Application uses it:
+  `kubectl -n argocd-system get applications -o json | jq -r '.items[].spec.project' | sort | uniq -c`.
+- For a change that touches several groups, pause auto-sync first with
+  `hack/argocd-sync-window.py pause --all` and resume afterwards. The 2026-11 regrouping
+  (`cluster-*` → `apps/NN-*`) followed this procedure; the full runbook with its checks is in
+  `.claude/plans/regroup-app-folders.md` (Phase 3).

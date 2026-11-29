@@ -3,6 +3,9 @@
 **Date:** 2026-11-25
 **Status:** Accepted
 
+> Since 2026-11-29 the app groups are `apps/NN-<group>/` ([ADR: app group layout](app-group-layout.md)).
+> `cluster-utility-apps` below is now `apps/50-home`, `cluster-test` is `apps/90-test`.
+
 ## Context
 
 We want one start page listing every service on the cluster, with these requirements:

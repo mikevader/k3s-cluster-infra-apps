@@ -1,6 +1,6 @@
 # Plan: regroup and rename the app-of-apps folders
 
-Status: **Phase 3 PR #3285 open; cutover pending (do not merge outside the procedure)** · Created 2026-11-28 · Last updated 2026-11-29
+Status: **Phase 4 in review (PR #3286); then follow-ups (see log)** · Created 2026-11-28 · Last updated 2026-11-29
 
 This file is the single source of truth for this piece of work. A new session should be able to
 continue from here without the original conversation. **Update the Progress checkboxes and the
@@ -411,24 +411,42 @@ After step 9, the old AppProjects are recreated by the old parents.
 
 ### Phase 4 — Docs and conventions
 
-- [ ] `AGENTS.md`: Overview/GitOps section describes `apps/NN-<group>/<app>/`. The homepage
-      rule "Apps under `cluster-test/`" → "Apps under `apps/90-test/`". (Load the
-      `writing-for-agents` skill before editing AGENTS.md.)
-- [ ] `docs/getting-started/architecture.md` (tree around lines 234–264, plus the mermaid
-      layers; already outdated today, e.g. it puts MetalLB in init),
-      `docs/getting-started/quickstart.md:164`, `docs/cluster-core/argocd.md:199`,
-      `docs/cluster-core/vault.md:150-219`, `docs/apps/homepage.md`,
-      `docs/adr/homepage-dashboard.md` (ADR: add a note, don't rewrite history),
-      `docs/platform/external-secrets.md` ("cluster-test" there means the group or label;
-      keep it as the label name, say "test group" for the group).
-- [ ] Write a short ADR `docs/adr/app-group-layout.md` with the decisions D1–D6.
-- [ ] Check `hack/sync-apps.py --check` works with the new layout (it reads `subFolder`, so it
-      should).
-- [ ] Optional, charts repo: comments in `charts/stable/app-of-apps/values.yaml` use
-      `cluster-platform-apps.yaml` / `cluster-*` paths as examples. Update them on the next
-      chart change; there's no need for a release just for this.
-- [ ] Same idea for `../k3s-cluster-dev-apps`? It mirrors this structure (AGENTS.md). Ask the
-      user; it's out of scope by default.
+Branch `docs/app-groups-phase4` (2026-11-29). The path references were already updated in
+Phase 3; this phase covers the narrative.
+
+- [x] `AGENTS.md` (writing-for-agents skill loaded): infra apps live in `apps/NN-<group>/<app>/`
+      with the layer list; dev apps are a separate line (still `cluster-*`). The group file is
+      `<group>.yaml` (parent/AppProject `<group>-apps`) over the published app-of-apps chart
+      defaults (`config:`). The app-groups pointer now also fires on "choosing its group" and
+      "adding, renaming or removing a group". "cluster-test apps" → "test-group apps"
+      (label `client: cluster-test` named where it matters).
+- [x] `docs/cluster-core/app-groups.md`: new **Groups** table (folder, group file,
+      parent/AppProject, what goes there) + rule "pick by what the app is". Chart defaults
+      and `_helpers.tpl` now point at the app-of-apps chart, not this repo. The override
+      example is wrapped in `config:`. "cluster-test" → "Test group". New section **Adding,
+      renaming or removing a group**: parents have no finalizer; delete only with
+      `kubectl delete application` (UI/CLI cascade by default); the AppProject stays behind;
+      pause/resume with the sync-window script; this plan is referenced as the runbook.
+- [x] `docs/getting-started/architecture.md`: tree, deployment layers (+ note that layers
+      don't wait for each other) and mermaid subgraphs (core/platform/observability).
+      `quickstart.md`: tree.
+- [x] `docs/platform/external-secrets.md`, `apps/90-test/paperless/README.md`: "test group"
+      for the group, `client=cluster-test` kept for the label. No links pointed at the
+      renamed anchors.
+- [x] `docs/adr/homepage-dashboard.md`: a note at the top only (history untouched).
+- [x] New `docs/adr/app-group-layout.md` (D1–D6 + F4 consequence), linked in `mkdocs.yaml`
+      under Decisions.
+- [x] `hack/sync-apps.py --check` → exit 0 (checked in Phase 3).
+- Left as is on purpose: the comment "whole cluster-test group" in
+  `apps/20-platform/vault/templates/cr-raft.yaml` sits **inside** the Vault policy HCL, so
+  changing it would change the Vault CR and re-run the bank-vaults configurer. It's not
+  worth a runtime change.
+- [ ] Optional, charts repo: example comments in `charts/stable/app-of-apps/values.yaml`
+      (`cluster-*`). Do it on the next chart change.
+- [ ] `../k3s-cluster-dev-apps` still uses `cluster-*`. Out of scope unless the user asks.
+- [x] Hack scripts (user's choice): `hack/argocd-sync-window.py` is committed with this
+      phase, since app-groups.md references it. `hack/sync-apps.py` stays local and
+      untracked.
 
 ### Phase 5 — Optional hardening of groups
 
@@ -454,8 +472,8 @@ After step 9, the old AppProjects are recreated by the old parents.
 | 0 Live checks | done 2026-11-28 | – | no blockers; F1 delete hooks, F2 pre-existing drift |
 | 1 Cleanup | done 2026-11-29 | #3284 | parent + AppProject removed by hand (F4) |
 | 2 Template prep (optional) | skipped (user, 2026-11-29) | | needs a charts-repo release (app-of-apps-bootstrap) |
-| 3 Cutover | PR open, cutover pending | #3285 | merge only as step 3 of the cutover procedure |
-| 4 Docs | todo | | |
+| 3 Cutover | done 2026-11-29 | #3285 | all 7 groups migrated, old parents/projects removed; F5, F6 found |
+| 4 Docs | in review | #3286 | lint green |
 | 5 Hardening (optional) | todo | | |
 | 6 Vault DR (optional) | todo | | |
 
@@ -492,6 +510,128 @@ anything surprising.
 - **2026-11-29** — PR #3285 opened. Lint was red because of 4 Helm templates that yamllint
   can't parse; Helm templates are now ignored by yamllint (user's choice), and Lint is green.
   Next: run the cutover procedure (Phase 3) with the user. Don't merge before step 3.
+- **2026-11-29** — Cutover started. Step 1 pre-flight OK (no finalizers on the 7 old
+  parents, only F2 drift, 52 Applications, no sync running). Step 2: `pause --all` done, so
+  all 8 projects are paused (deny window). Next: step 3, the user merges #3285.
+  **If the session ends here:** the cluster is paused. Either continue with step 3, or run
+  `hack/argocd-sync-window.py resume --all` to undo.
+- **2026-11-29** — Step 3: user merged #3285 (`888659d4`). As expected, the 7 old parents
+  show ComparisonError (inert), and `bootstrap` is OutOfSync (7 new parents to create,
+  `cluster-test-apps` requiresPruning because it is the only tracked old parent).
+  **Pilot with the test group only** (user's request):
+  - The argocd CLI session had expired (`invalid_grant`). Syncs are triggered with `kubectl`
+    by patching `.operation` (counts as a manual sync, so the deny window allows it):
+    `kubectl -n argocd-system patch application <app> --type merge -p '{"operation":{"initiatedBy":{"username":"cutover-claude"},"sync":{"revision":"<sha>","prune":false}}}'`.
+    For a selective bootstrap sync, add
+    `"resources":[{"group":"argoproj.io","kind":"Application","namespace":"argocd-system","name":"<group>-apps"}]`.
+  - Step 4: `kubectl delete application cluster-test-apps` (0 finalizers). All 5 children and
+    namespaces remained. Their sync went Unknown (old path gone), health stayed Healthy.
+  - Step 5: selective bootstrap sync of `test-apps` → created, tracked by bootstrap, no
+    finalizer.
+  - Step 6: `test-apps` diff = 52 resources OutOfSync only because of the tracking-id
+    (SharedResourceWarning), prune=false for all. Synced (prune=false) → Synced=52.
+    Children: project `test-apps`, path `apps/90-test/<app>`, Synced/Healthy **without a
+    new child sync** (content identical); paperless pods untouched.
+  - Still to do for test: delete the old AppProject `cluster-test-apps` (step 9, with the
+    others).
+  Next: the same for the remaining groups (delete 6 old parents, selective/full bootstrap
+  sync, then sync init → core → platform → observability → media → home, then argo-cd by
+  hand). The cluster is still paused (deny windows on the old projects + default). The new
+  `test-apps` project has no window.
+- **2026-11-29** — **home and media migrated.** Old parents `cluster-utility-apps-apps`,
+  `cluster-rpg-apps-apps` and `cluster-media-apps-apps` deleted with kubectl (0 finalizers).
+  Selective bootstrap syncs created `home-apps` and `media-apps` (tracked, no finalizer).
+  Diffs: home = AppProject + 4 Applications + 4 Namespaces, media = AppProject + 8
+  Applications + Namespace `plex`, nothing to prune. After the sync both are Synced/Healthy
+  with no conditions. All 12 children are on the new project/path and Synced/Healthy without
+  a new child sync. **`uptime-kuma` has no parent** until observability is migrated (its
+  old parent was cluster-utility-apps; expect sync Unknown, health OK).
+  Helper scripts (scratchpad, recreate if lost): `argo-sync.sh <app> [<child-app>]` = patch
+  `.operation` (prune=false) + wait; `argo-diff.sh <app>` = summary of status.resources,
+  requiresPruning and conditions.
+  Remaining: observability, platform, core, init (+ argo-cd by hand), then steps 8–10. Old
+  AppProjects still to delete: all 7 `cluster-*` ones.
+- **2026-11-29** — **observability migrated.** No parent deleted: the children came from
+  `cluster-critical-apps-apps` (monitoring-stack, loki, promtail, minio, opnsense),
+  `cluster-platform-apps-apps` (sloth) and none (uptime-kuma). The two old parents are inert
+  (ComparisonError + paused), so they didn't push back. They get deleted with core/platform.
+  Selective bootstrap sync → `observability-apps` (tracked, no finalizer). Diff = AppProject +
+  7 Applications + 7 Namespaces, nothing to prune. After the sync: Synced/Healthy. Children
+  are on `apps/30-observability/*`; PSA labels are kept (monitoring-stack/promtail
+  privileged, loki baseline).
+  **F5 — monitoring-stack self-heal loop + one grafana restart (expected, not harmful):** the
+  new project has no deny window, so `monitoring-stack` auto-synced right away because of
+  the F2 drift (4 cert-manager Certificates/Issuers of the kube-prometheus admission
+  webhook). The new path meant a fresh render, so the grafana Secret (random admin password:
+  the subchart can't `lookup` the existing one inside Argo) and therefore the StatefulSet
+  changed → **grafana restarted once** (single rollout, 3/3 Ready again). Grafana keeps its
+  stored admin password once the DB exists, so the env change doesn't affect logins (OIDC via
+  authentik anyway). After that, about 20 automated syncs to the same commit in about a
+  minute (self-heal on the 4 cert-manager objects, which cert-manager mutates after every
+  apply), then backoff. This is F2 behaviour that was already there; the pause had hidden
+  it. Follow-up (separate PR, after the cutover): `ignoreDifferences` for those 4 objects
+  on `monitoring-stack` in `observability.yaml`, or fix them in the chart values, and set
+  `grafana.admin.existingSecret` so renders are stable.
+  Remaining: platform, core, init (+ argo-cd by hand), then steps 8–10.
+- **2026-11-29** — **platform migrated.** Before the move, every platform chart was rendered
+  twice with `helm template` and compared (to find random values like grafana's in F5): all
+  deterministic (renovate is plain manifests). `cluster-platform-apps-apps` deleted with kubectl
+  (0 finalizers; 8 children stayed). Selective bootstrap sync → `platform-apps` (tracked, no
+  finalizer). Diff = AppProject + 8 Applications + 8 Namespaces, nothing to prune. After the
+  sync: Synced/Healthy; all 8 children are on `apps/20-platform/*` and Synced/Healthy without
+  a new child sync. Vault ns stays `privileged`, Vault pods untouched.
+  Remaining: core (deletes `cluster-critical-apps-apps`), init (+ argo-cd by hand), steps 8–10.
+- **2026-11-29** — **core migrated.** Core and init charts were rendered twice before the move:
+  all deterministic. `cluster-critical-apps-apps` deleted with kubectl (0 finalizers; it held
+  the 9 core apps). Just before that, `longhorn-system`/`nvidia` showed only
+  `resources-finalizer` (the pre-/post-delete finalizers had been stripped by the old parent's
+  apply). After the move, Argo re-added them on longhorn-system, so F1 still applies.
+  Selective bootstrap sync → `core-apps` (tracked, no finalizer). Diff = AppProject + 9
+  Applications + 9 Namespaces, nothing to prune. After the sync: all 9 children are on
+  `apps/10-core/*`, Healthy, Synced without a new child sync, except the F2 drift:
+  `core-apps` OutOfSync on Application `longhorn-system` (finalizers, as before) and `nvidia`
+  Unknown (NFD server-side-diff ComparisonError, last op from 22:57 before the cutover). PSA
+  `privileged` kept on longhorn-system, metallb-system, nvidia and democratic-csi. Longhorn
+  pods: 40 Running / 2 Completed.
+  Remaining: init (+ argo-cd by hand), then steps 8–10.
+- **2026-11-29** — **init migrated.** `cluster-init-apps-apps` deleted with kubectl (0
+  finalizers; children argo-cd, bootstrap, cluster-resources, etcd stayed, also without
+  finalizers). Selective bootstrap sync → `init-apps` (tracked, no finalizer). Diff =
+  AppProject + 4 Applications (init creates no namespaces), nothing to prune. After the sync:
+  Synced/Healthy. argo-cd, cluster-resources and etcd are on `init-apps` / `apps/00-init/*` and
+  Synced without a new sync. `bootstrap` is now owned by `init-apps` and Synced (7 resources =
+  the new parents, nothing to prune).
+  **F6 — argo-cd's live syncPolicy is not from git:** the group file has
+  `disableAutoSync: true` (chart renders no syncPolicy), but the live Application has
+  `automated.selfHeal`, retry and `CreateNamespace=true`, set by hand. Client-side apply
+  keeps it (last-applied has no syncPolicy). It isn't an issue for the cutover, because the
+  render is identical. Follow-up: decide whether argo-cd should auto-sync and put that in git.
+  **Step 8 check: OK.** 52 Applications (same as baseline). By project: core 9, platform 8,
+  observability 7, media 8, home 4, test 5, init 3, default 8 (bootstrap + 7 parents). Not
+  Synced/Healthy: only F2 (core-apps↔longhorn finalizers, monitoring-stack certs, nvidia
+  Unknown). 0 apps on old projects/paths, 0 untracked Applications (F4 resolved), 0
+  namespaces tracked by old parents. 7 old `cluster-*` AppProjects left (unused).
+  Next: step 9 (delete the old AppProjects), step 10 (`resume --all`).
+- **2026-11-29** — **Cutover done (Phase 3 complete).** Step 9: checked again that 0 apps use
+  old projects, then deleted the 7 `cluster-*` AppProjects with kubectl. Remaining projects:
+  `core-apps default home-apps init-apps media-apps observability-apps platform-apps test-apps`.
+  Step 10: `resume --all` → `default` running (allow window); the new projects have no
+  window. After the resume: 52 Applications, all parents + bootstrap Synced/Healthy, only F2
+  drift left (core-apps↔longhorn finalizers, monitoring-stack certs, nvidia Unknown).
+  Follow-ups (separate PRs):
+  - Phase 4 docs: architecture/quickstart trees, app-groups.md wording, ADR note, AGENTS.md
+    overview of `apps/NN-<group>/`.
+  - F2/F5: `monitoring-stack` cert-manager drift (self-heal loop) → `ignoreDifferences`;
+    `grafana.admin.existingSecret` for stable renders; nvidia NFD `livenessProbe.grpc`
+    ComparisonError; `core-apps` ↔ longhorn-system finalizer drift (e.g. ignoreDifferences on
+    `/metadata/finalizers` for child Applications in the app-of-apps chart).
+  - F6: argo-cd syncPolicy set by hand vs `disableAutoSync: true` in git.
+  - `hack/argocd-sync-window.py` and `hack/sync-apps.py` are still untracked; decide
+    whether to commit them.
+- **2026-11-29** — Phase 4 docs on branch `docs/app-groups-phase4` (details in the Phase 4
+  section): AGENTS.md, app-groups.md (groups table + group rename/removal rules),
+  architecture/quickstart trees, test-group wording, homepage ADR note, new ADR
+  `app-group-layout.md`, `hack/argocd-sync-window.py` committed. Includes this plan update.
 
 ## 8. Baseline (Phase 0, 2026-11-28)
 

@@ -161,11 +161,15 @@ The repository is organized as follows:
 
 ```
 k3s-cluster-infra-apps/
-├── cluster-init-apps/       # Bootstrap apps (MetalLB, cert-manager)
-├── cluster-critical-apps/   # Core infrastructure (Traefik, Longhorn)
-├── cluster-platform-apps/   # Platform services (databases, monitoring)
-├── cluster-apps-apps/       # User applications
-├── apps-root-config/        # ArgoCD ApplicationSets
+├── apps/                    # one folder per group, ordered by layer
+│   ├── 00-init/             # Argo CD, cluster resources
+│   ├── 10-core/             # networking, certificates, storage (Traefik, Longhorn)
+│   ├── 20-platform/         # Vault, External Secrets, authentik, databases
+│   ├── 30-observability/    # monitoring, logging
+│   ├── 40-media/            # media apps
+│   ├── 50-home/             # user applications
+│   └── 90-test/             # apps being tried out
+├── apps-root-config/        # app of apps: bootstrap + group files
 └── docs/                    # This documentation
 ```
 

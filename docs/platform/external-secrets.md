@@ -38,7 +38,7 @@ The store is the connection to Vault. There are two kinds:
   (`apps/20-platform/external-secrets/templates/secret-store.yaml`) for production
   apps. It logs in with Vault role `externalsecrets` (policy `framsburg_read`: read-only on
   `secret/framsburg/*`). Its `conditions` refuse namespaces labelled `client=cluster-test`.
-- **SecretStore `vault`** in every `cluster-test` namespace, rendered by
+- **SecretStore `vault`** in every test-group namespace, rendered by
   `apps-root-config/applications` (`enableVaultSecretStore`, see
   [App-of-apps groups](../cluster-core/app-groups.md)). It logs in with the namespace's
   ServiceAccount `vault-reader` and Vault role `test-namespace`, which only accepts
@@ -60,7 +60,7 @@ is clusterwide available, the only missing part is the `ExternalSecret`
 definition.
 
 As an example, the following is the OIDC client id and secret for grafana (a production
-app). A `cluster-test` app uses `secretStoreRef: { kind: SecretStore, name: vault }`
+app). A test-group app uses `secretStoreRef: { kind: SecretStore, name: vault }`
 instead. I
 stored all the authentik OIDC clients in the vault. The external secret
 manifest resides in the templates folder of the monitoring stack.
@@ -114,16 +114,16 @@ outside `framsburg/` is personal and only readable with an OIDC login.
 | Path | Who reads it | Store |
 |---|---|---|
 | `framsburg/<app>[/...]` | production apps (all of `framsburg/*`, read-only) | ClusterSecretStore `vault-backend` |
-| `framsburg/test/<namespace>[/...]` | only that `cluster-test` namespace | SecretStore `vault` in the namespace |
-| `framsburg/test/shared/<name>` | every `cluster-test` namespace | SecretStore `vault` in the namespace |
+| `framsburg/test/<namespace>[/...]` | only that test-group namespace | SecretStore `vault` in the namespace |
+| `framsburg/test/shared/<name>` | every test-group namespace | SecretStore `vault` in the namespace |
 
-The `test_namespace_read` policy grants exactly the last two rows. A `cluster-test`
+The `test_namespace_read` policy grants exactly the last two rows. A test-group
 namespace called `shared` would read `framsburg/test/shared/` as its own folder; every test
 namespace can read it anyway, so this gives it nothing extra.
 
-### CNPG backups in cluster-test
+### CNPG backups in the test group
 
-`cluster-test` has its own MinIO user for CNPG backups, stored as
+The test group has its own MinIO user for CNPG backups, stored as
 `framsburg/test/shared/cnpg-minio-access` (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`).
 Test clusters back up to `s3://cnpg/test/` (barman adds `<cluster>/` below it), and the
 MinIO user is limited to that prefix. Production clusters keep using
@@ -160,7 +160,7 @@ the switch (`kubectl cnpg backup <cluster> -n <namespace> --method plugin
 ## Moving secrets
 
 `hack/vault-kv-mv.sh` moves, renames or copies KV v2 secrets and folders, for example when
-an app moves into or out of `cluster-test`. It checks for conflicts before writing, verifies
+an app moves into or out of the test group. It checks for conflicts before writing, verifies
 every copy and never prints values. See `hack/vault-kv-mv.sh --help`.
 
 ```sh

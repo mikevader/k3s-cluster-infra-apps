@@ -28,19 +28,20 @@ This is a multi-repo workspace for a home k3s cluster ecosystem. Six repos work 
 
 ## GitOps Repos
 
-- **Infra/Dev apps**: ArgoCD Application pattern. Each app is a Helm chart in its own directory under `cluster-*-apps/<app>/` with `Chart.yaml`, `values.yaml`, and `templates/`.
+- **Infra apps**: ArgoCD Application pattern. Each app is a Helm chart (`Chart.yaml`, `values.yaml`, `templates/`) or plain manifests in `apps/NN-<group>/<app>/`; the number orders the layers (`00-init`, `10-core`, `20-platform`, `30-observability`, `40-media`, `50-home`, `90-test`).
+- **Dev apps** (`k3s-cluster-dev-apps/`): same pattern, still in the older `cluster-*-apps/<app>/` folders.
 - **Private apps** (`gitops-private/`): Flux CD Kustomization pattern. Each app has `ks.yaml` (Flux Kustomization) + `app/` subdirectory with k8s manifests. All live under `apps/hidden/` namespace.
 - Infra-apps addons chart (`addons/`) provides shared Helm templates via `addons/templates/`.
 
 ### App-of-apps groups (`k3s-cluster-infra-apps/`)
 
-- Each group is `apps-root-config/applications/cluster-*.yaml` over the chart defaults in `values.yaml`; the chart renders each app's Application, Namespace and guardrails (LimitRange, ResourceQuota, NetworkPolicies, Vault SecretStore, AppProject limits).
-  Before adding, moving or resizing an app, or when an app is blocked by quota, network policy or the AppProject, read `docs/cluster-core/app-groups.md`.
-- Raise a guardrail per application in the group file (overlaid on the group value), with a comment explaining why. `cluster-test` apps can't ship their own ResourceQuota, LimitRange, NetworkPolicy or SecretStore (blacklisted in the AppProject).
+- Each group is `apps-root-config/applications/<group>.yaml` (parent Application and AppProject `<group>-apps`) over the defaults of the published `app-of-apps` chart (charts repo, all values under `config:`); the chart renders each app's Application, Namespace and guardrails (LimitRange, ResourceQuota, NetworkPolicies, Vault SecretStore, AppProject limits).
+  Before adding, moving or resizing an app, choosing its group, adding, renaming or removing a group, or when an app is blocked by quota, network policy or the AppProject, read `docs/cluster-core/app-groups.md`.
+- Raise a guardrail per application in the group file (overlaid on the group value), with a comment explaining why. Test-group apps can't ship their own ResourceQuota, LimitRange, NetworkPolicy or SecretStore (blacklisted in the AppProject).
 
 ### Vault secrets (`k3s-cluster-infra-apps/`)
 
-- Workloads read only, under `secret/framsburg/`: production apps via ClusterSecretStore `vault-backend` at `framsburg/<app>`, `cluster-test` apps via their namespace's SecretStore `vault` at `framsburg/test/<namespace>` or `framsburg/test/shared/`.
+- Workloads read only, under `secret/framsburg/`: production apps via ClusterSecretStore `vault-backend` at `framsburg/<app>`, test-group apps (namespace label `client: cluster-test`) via their namespace's SecretStore `vault` at `framsburg/test/<namespace>` or `framsburg/test/shared/`.
   Before adding a secret, an ExternalSecret, or a Vault policy or role, read `docs/platform/external-secrets.md`.
 - Move, rename or copy secrets with `hack/vault-kv-mv.sh` (`--help`).
 - Vault commands need the user's login: give them the command to run instead of running it.
