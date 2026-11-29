@@ -35,6 +35,9 @@ config:
     minio: {}
     monitoring-stack:
       helmServerSideApply: true
+      # the client-side diff kept the webhook's cert-manager Certificates/Issuers OutOfSync
+      # (self-heal re-applied them every minute); a server dry-run shows them equal to git
+      serverSideDiff: true
       # node-exporter: host namespaces, hostPath, hostPort
       podSecurity: &privileged
         enforce: privileged

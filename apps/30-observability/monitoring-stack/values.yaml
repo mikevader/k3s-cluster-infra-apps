@@ -84,6 +84,9 @@ kube-prometheus-stack:
 
   grafana:
     useStatefulSet: true
+    admin:
+      # templates/grafana-admin-secret.yaml (Vault framsburg/grafana/admin)
+      existingSecret: grafana-admin-secret
     env:
       GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
       GF_AUTH_GENERIC_OAUTH_NAME: "authentik"
