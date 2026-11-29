@@ -632,6 +632,19 @@ anything surprising.
   section): AGENTS.md, app-groups.md (groups table + group rename/removal rules),
   architecture/quickstart trees, test-group wording, homepage ADR note, new ADR
   `app-group-layout.md`, `hack/argocd-sync-window.py` committed. Includes this plan update.
+- **2026-11-29** — Phase 4 merged (#3286). Follow-up F2/F5 monitoring-stack on branch
+  `fix/monitoring-stack-drift`. Findings: the 4 cert-manager objects' live spec equals git, and
+  a server-side dry-run apply (`kubectl apply --server-side --dry-run=server
+  --field-manager=argocd-controller`) predicts no change, but the controller's client-side
+  diff keeps them OutOfSync, so self-heal re-applies them about every minute. Fix:
+  `serverSideDiff: true` on monitoring-stack (as loki) instead of `ignoreDifferences`. Grafana:
+  `admin.existingSecret: grafana-admin-secret` (ExternalSecret from Vault
+  `framsburg/grafana/admin`) replaces the random chart Secret; the render is now
+  deterministic. The sidecars' dashboard/datasource reloads got `401` because the random
+  password never matched the DB admin password, so the Vault value must be the real one
+  (reset with `grafana cli admin reset-admin-password` if unknown). Gotcha: `argocd --core app
+  diff` prints nothing and exits 0 when it can't reach Argo's internals (i/o timeout; visible
+  with `--loglevel debug`), so it is not evidence of "no diff".
 
 ## 8. Baseline (Phase 0, 2026-11-28)
 
