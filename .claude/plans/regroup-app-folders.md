@@ -636,8 +636,14 @@ anything surprising.
   `fix/monitoring-stack-drift`. Findings: the 4 cert-manager objects' live spec equals git, and
   a server-side dry-run apply (`kubectl apply --server-side --dry-run=server
   --field-manager=argocd-controller`) predicts no change, but the controller's client-side
-  diff keeps them OutOfSync, so self-heal re-applies them about every minute. Fix:
-  `serverSideDiff: true` on monitoring-stack (as loki) instead of `ignoreDifferences`. Grafana:
+  diff keeps them OutOfSync, so self-heal re-applies them about every minute. PR #3289 tried
+  `serverSideDiff: true`; it did not help (reverted in the next PR). Real cause: those 4
+  objects (and only those) still had the label `argocd.argoproj.io/instance: monitoring-stack`
+  from 2022 label tracking, owned by the old field manager `argocd-application-controller`
+  (Update), so server-side applies by `argocd-controller` never removed it; `argocd-cm` still
+  sets `application.instanceLabelKey` to that label. Fix (live, 2026-11-29): `kubectl label …
+  argocd.argoproj.io/instance-` on the 4 objects → Synced/Healthy. Other objects with that
+  label: `kubectl get <kind> -A -l argocd.argoproj.io/instance`. Grafana:
   `admin.existingSecret: grafana-admin-secret` (ExternalSecret from Vault
   `framsburg/grafana/admin`) replaces the random chart Secret; the render is now
   deterministic. The sidecars' dashboard/datasource reloads got `401` because the random
