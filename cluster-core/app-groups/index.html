@@ -408,7 +408,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../adr/homepage-dashboard/" class="md-tabs__link">
+        <a href="../../adr/app-group-layout/" class="md-tabs__link">
           
   
   
@@ -1558,6 +1558,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Groups
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#guardrails" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1586,22 +1597,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#cluster-test" class="md-nav__link">
+  <a href="#test-group" class="md-nav__link">
     <span class="md-ellipsis">
       
-        cluster-test
+        Test group
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="cluster-test">
+    <nav class="md-nav" aria-label="Test group">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#adding-an-app-to-cluster-test" class="md-nav__link">
+  <a href="#adding-an-app-to-the-test-group" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Adding an app to cluster-test
+        Adding an app to the test group
       
     </span>
   </a>
@@ -1610,6 +1621,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-renaming-or-removing-a-group" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding, renaming or removing a group
+      
+    </span>
+  </a>
   
 </li>
       
@@ -3298,6 +3320,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../adr/app-group-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App Group Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../adr/homepage-dashboard/" class="md-nav__link">
         
   
@@ -3783,6 +3833,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Groups
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#guardrails" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3811,22 +3872,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#cluster-test" class="md-nav__link">
+  <a href="#test-group" class="md-nav__link">
     <span class="md-ellipsis">
       
-        cluster-test
+        Test group
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="cluster-test">
+    <nav class="md-nav" aria-label="Test group">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#adding-an-app-to-cluster-test" class="md-nav__link">
+  <a href="#adding-an-app-to-the-test-group" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Adding an app to cluster-test
+        Adding an app to the test group
       
     </span>
   </a>
@@ -3835,6 +3896,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-renaming-or-removing-a-group" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding, renaming or removing a group
+      
+    </span>
+  </a>
   
 </li>
       
@@ -3934,9 +4006,11 @@
 
 <h1 id="app-of-apps-groups-and-guardrails">App-of-apps groups and guardrails<a class="headerlink" href="#app-of-apps-groups-and-guardrails" title="Permanent link">&para;</a></h1>
 <p>Every Argo CD application belongs to a <strong>group</strong> (an app of apps). The chart
-<code>apps-root-config/applications</code> renders one group from its group file
-<code>apps-root-config/applications/&lt;group&gt;.yaml</code>, layered on top of the chart defaults in
-<code>apps-root-config/applications/values.yaml</code>. For each application the chart renders:</p>
+<code>apps-root-config/applications</code> (a wrapper around the published
+<a href="https://github.com/mikevader/charts/tree/master/charts/stable/app-of-apps">app-of-apps</a>
+chart, values under <code>config:</code>) renders one group from its group file
+<code>apps-root-config/applications/&lt;group&gt;.yaml</code>, layered on top of the chart defaults in the
+app-of-apps chart's <code>values.yaml</code>. For each application the chart renders:</p>
 <ul>
 <li>the Argo CD <code>Application</code> (source path <code>&lt;subFolder&gt;/&lt;app&gt;</code>),</li>
 <li>its <code>Namespace</code>, with Pod Security Admission labels and the group's namespace labels,</li>
@@ -3945,9 +4019,69 @@
 </ul>
 <p>Parent apps live in the <code>default</code> project. The guardrails are owned by the parent, not by
 the application, so an application can't remove or loosen them.</p>
+<h2 id="groups">Groups<a class="headerlink" href="#groups" title="Permanent link">&para;</a></h2>
+<p>Groups are layers. The folder number orders them for people; Argo CD doesn't use it
+(group files, parent Applications and AppProjects carry no number).</p>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Group file</th>
+<th>Parent / AppProject</th>
+<th>What goes there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>apps/00-init/</code></td>
+<td><code>init.yaml</code></td>
+<td><code>init-apps</code></td>
+<td>Argo CD itself and cluster bootstrap (<code>onRemoval: preserve</code>)</td>
+</tr>
+<tr>
+<td><code>apps/10-core/</code></td>
+<td><code>core.yaml</code></td>
+<td><code>core-apps</code></td>
+<td>networking, ingress, certificates, storage, GPU</td>
+</tr>
+<tr>
+<td><code>apps/20-platform/</code></td>
+<td><code>platform.yaml</code></td>
+<td><code>platform-apps</code></td>
+<td>services other apps consume: Vault, ESO, authentik, CNPG, tooling</td>
+</tr>
+<tr>
+<td><code>apps/30-observability/</code></td>
+<td><code>observability.yaml</code></td>
+<td><code>observability-apps</code></td>
+<td>metrics, logs, alerts, uptime, monitoring of external systems</td>
+</tr>
+<tr>
+<td><code>apps/40-media/</code></td>
+<td><code>media.yaml</code></td>
+<td><code>media-apps</code></td>
+<td>Plex and the media automation (namespace <code>plex</code>)</td>
+</tr>
+<tr>
+<td><code>apps/50-home/</code></td>
+<td><code>home.yaml</code></td>
+<td><code>home-apps</code></td>
+<td>user-facing household apps and the dashboard</td>
+</tr>
+<tr>
+<td><code>apps/90-test/</code></td>
+<td><code>test.yaml</code></td>
+<td><code>test-apps</code></td>
+<td>apps being tried out, with every guardrail on (see below)</td>
+</tr>
+</tbody>
+</table>
+<p>Pick the group by what the app <em>is</em>, not by how important it feels. A group only needs
+its own file when its policy differs (guardrails, <code>onRemoval</code>); see
+<a href="../../adr/app-group-layout/">ADR: app group layout</a>.</p>
 <h2 id="guardrails">Guardrails<a class="headerlink" href="#guardrails" title="Permanent link">&para;</a></h2>
-<p>Each guardrail is switched on per group and configured in <code>values.yaml</code>, where every key is
-commented.</p>
+<p>Each guardrail is switched on per group and configured in the app-of-apps chart's
+<code>values.yaml</code>, where every key is commented.</p>
 <table>
 <thead>
 <tr>
@@ -3997,21 +4131,22 @@ commented.</p>
 <h3 id="per-application-overrides">Per-application overrides<a class="headerlink" href="#per-application-overrides" title="Permanent link">&para;</a></h3>
 <p><code>limitRange</code>, <code>resourceQuota</code>, <code>networkPolicy</code> and <code>vaultSecretStore</code> can be set per
 application. The application's value is <strong>overlaid</strong> on the group's (helper
-<code>apps.appSetting</code> in <code>templates/_helper.tpl</code>):</p>
+<code>apps.appSetting</code> in the chart's <code>templates/_helpers.tpl</code>):</p>
 <ul>
 <li>maps merge key by key, so you only list the keys you change;</li>
 <li>lists and scalars replace the group's value: an application <code>limitRange.limits</code> replaces
   the whole list;</li>
 <li><code>false</code>, <code>0</code> and empty values from the application win, unlike Helm's <code>mergeOverwrite</code>.</li>
 </ul>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">applications</span><span class="p">:</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">openclaw</span><span class="p">:</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">resourceQuota</span><span class="p">:</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="nt">hard</span><span class="p">:</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="nt">requests.storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50Gi</span><span class="w">    </span><span class="c1"># the other quota keys stay as in the group</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">config</span><span class="p">:</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">applications</span><span class="p">:</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">openclaw</span><span class="p">:</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="nt">resourceQuota</span><span class="p">:</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="nt">hard</span><span class="p">:</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">          </span><span class="nt">requests.storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50Gi</span><span class="w">    </span><span class="c1"># the other quota keys stay as in the group</span>
 </span></code></pre></div>
-<h2 id="cluster-test">cluster-test<a class="headerlink" href="#cluster-test" title="Permanent link">&para;</a></h2>
-<p><code>cluster-test</code> is for apps that are tried out. It switches on every guardrail, so a test
+<h2 id="test-group">Test group<a class="headerlink" href="#test-group" title="Permanent link">&para;</a></h2>
+<p>The test group (<code>apps/90-test/</code>) is for apps that are tried out. It switches on every guardrail, so a test
 app can't take resources, network access or secrets from the rest of the cluster:</p>
 <ul>
 <li><strong>Namespaces:</strong> deploys only to its own applications' namespaces. Namespaces are labelled
@@ -4032,9 +4167,10 @@ app can't take resources, network access or secrets from the rest of the cluster
   so an app can't loosen its own guardrails or reach Vault around its SecretStore.</li>
 <li><strong>Removal:</strong> <code>onRemoval: delete</code>; removing an app deletes it right away.</li>
 </ul>
-<h3 id="adding-an-app-to-cluster-test">Adding an app to cluster-test<a class="headerlink" href="#adding-an-app-to-cluster-test" title="Permanent link">&para;</a></h3>
+<h3 id="adding-an-app-to-the-test-group">Adding an app to the test group<a class="headerlink" href="#adding-an-app-to-the-test-group" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Put the manifests in <code>apps/90-test/&lt;app&gt;/</code> and add <code>&lt;app&gt;: {}</code> under <code>applications</code>.</li>
+<li>Put the manifests in <code>apps/90-test/&lt;app&gt;/</code> and add <code>&lt;app&gt;: {}</code> under <code>config.applications</code>
+   in <code>test.yaml</code>.</li>
 <li>Render the app and check it fits the limits. Raise them per application, with a
    comment explaining why (see the existing apps).</li>
 <li>Secrets go to <code>secret/framsburg/test/&lt;app&gt;/...</code> and use
@@ -4053,11 +4189,33 @@ API must allow the control-plane node IPs on port 6443, not only the service IP
 <div class="admonition note">
 <p class="admonition-title">Moving an app between groups</p>
 <p>See <a href="../argocd/#add-app-to-app-of-apps">Argo CD → Add app to app of apps</a>. Moving an app
-into <code>cluster-test</code> also moves its secrets: copy them to <code>framsburg/test/&lt;app&gt;/</code> first
+into the test group also moves its secrets: copy them to <code>framsburg/test/&lt;app&gt;/</code> first
 (<code>hack/vault-kv-mv.sh --copy</code>).</p>
 </div>
+<h2 id="adding-renaming-or-removing-a-group">Adding, renaming or removing a group<a class="headerlink" href="#adding-renaming-or-removing-a-group" title="Permanent link">&para;</a></h2>
+<p>A group is an entry in <code>config.bootstrap</code> of <code>apps-root-config/bootstrap/values.yaml</code> plus
+its group file. <code>bootstrap</code> renders the parent Application <code>&lt;group&gt;-apps</code>, and the parent
+renders the AppProject <code>&lt;group&gt;-apps</code>.</p>
 <ul>
-<li>[CSI]: Container Storage Interface</li>
+<li><strong>Parent Applications have no finalizer.</strong> Deleting one removes only the parent; its
+  child Applications and namespaces keep running. That makes a rename a hand-over: delete
+  the old parent, then let the new one adopt the children.</li>
+<li><strong>Delete a parent only with <code>kubectl -n argocd-system delete application &lt;group&gt;-apps</code>.</strong>
+  The Argo CD UI and <code>argocd app delete</code> default to a cascading delete, which removes every
+  application of the group (and runs delete hooks, for example Longhorn's uninstall job).
+  With the CLI, pass <code>--cascade=false</code>.</li>
+<li><strong>The AppProject stays behind</strong> when its parent is deleted. Remove it by hand once no
+  Application uses it:
+  <code>kubectl -n argocd-system get applications -o json | jq -r '.items[].spec.project' | sort | uniq -c</code>.</li>
+<li>
+<p>For a change that touches several groups, pause auto-sync first with
+  <code>hack/argocd-sync-window.py pause --all</code> and resume afterwards. The 2026-11 regrouping
+  (<code>cluster-*</code> → <code>apps/NN-*</code>) followed this procedure; the full runbook with its checks is in
+  <code>.claude/plans/regroup-app-folders.md</code> (Phase 3).</p>
+</li>
+<li>
+<p>[CSI]: Container Storage Interface</p>
+</li>
 <li>[IOMMU]: Input-Output Memory Management Unit. Used to virualize memory access for devices. See <a href="https://en.wikipedia.org/wiki/Input–output_memory_management_unit">Wikipedia</a></li>
 </ul>
 

@@ -408,7 +408,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../adr/homepage-dashboard/" class="md-tabs__link">
+        <a href="../../adr/app-group-layout/" class="md-tabs__link">
           
   
   
@@ -2543,10 +2543,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#cnpg-backups-in-cluster-test" class="md-nav__link">
+  <a href="#cnpg-backups-in-the-test-group" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CNPG backups in cluster-test
+        CNPG backups in the test group
       
     </span>
   </a>
@@ -3316,6 +3316,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../adr/app-group-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App Group Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../adr/homepage-dashboard/" class="md-nav__link">
         
   
@@ -3846,10 +3874,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#cnpg-backups-in-cluster-test" class="md-nav__link">
+  <a href="#cnpg-backups-in-the-test-group" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CNPG backups in cluster-test
+        CNPG backups in the test group
       
     </span>
   </a>
@@ -4007,7 +4035,7 @@ placeholders ....</p>
   (<code>apps/20-platform/external-secrets/templates/secret-store.yaml</code>) for production
   apps. It logs in with Vault role <code>externalsecrets</code> (policy <code>framsburg_read</code>: read-only on
   <code>secret/framsburg/*</code>). Its <code>conditions</code> refuse namespaces labelled <code>client=cluster-test</code>.</li>
-<li><strong>SecretStore <code>vault</code></strong> in every <code>cluster-test</code> namespace, rendered by
+<li><strong>SecretStore <code>vault</code></strong> in every test-group namespace, rendered by
   <code>apps-root-config/applications</code> (<code>enableVaultSecretStore</code>, see
   <a href="../../cluster-core/app-groups/">App-of-apps groups</a>). It logs in with the namespace's
   ServiceAccount <code>vault-reader</code> and Vault role <code>test-namespace</code>, which only accepts
@@ -4027,7 +4055,7 @@ them. After removing one from <code>cr-raft.yaml</code>, delete it by hand:
 is clusterwide available, the only missing part is the <code>ExternalSecret</code>
 definition.</p>
 <p>As an example, the following is the OIDC client id and secret for grafana (a production
-app). A <code>cluster-test</code> app uses <code>secretStoreRef: { kind: SecretStore, name: vault }</code>
+app). A test-group app uses <code>secretStoreRef: { kind: SecretStore, name: vault }</code>
 instead. I
 stored all the authentik OIDC clients in the vault. The external secret
 manifest resides in the templates folder of the monitoring stack.</p>
@@ -4111,21 +4139,21 @@ outside <code>framsburg/</code> is personal and only readable with an OIDC login
 </tr>
 <tr>
 <td><code>framsburg/test/&lt;namespace&gt;[/...]</code></td>
-<td>only that <code>cluster-test</code> namespace</td>
+<td>only that test-group namespace</td>
 <td>SecretStore <code>vault</code> in the namespace</td>
 </tr>
 <tr>
 <td><code>framsburg/test/shared/&lt;name&gt;</code></td>
-<td>every <code>cluster-test</code> namespace</td>
+<td>every test-group namespace</td>
 <td>SecretStore <code>vault</code> in the namespace</td>
 </tr>
 </tbody>
 </table>
-<p>The <code>test_namespace_read</code> policy grants exactly the last two rows. A <code>cluster-test</code>
+<p>The <code>test_namespace_read</code> policy grants exactly the last two rows. A test-group
 namespace called <code>shared</code> would read <code>framsburg/test/shared/</code> as its own folder; every test
 namespace can read it anyway, so this gives it nothing extra.</p>
-<h3 id="cnpg-backups-in-cluster-test">CNPG backups in cluster-test<a class="headerlink" href="#cnpg-backups-in-cluster-test" title="Permanent link">&para;</a></h3>
-<p><code>cluster-test</code> has its own MinIO user for CNPG backups, stored as
+<h3 id="cnpg-backups-in-the-test-group">CNPG backups in the test group<a class="headerlink" href="#cnpg-backups-in-the-test-group" title="Permanent link">&para;</a></h3>
+<p>The test group has its own MinIO user for CNPG backups, stored as
 <code>framsburg/test/shared/cnpg-minio-access</code> (<code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>).
 Test clusters back up to <code>s3://cnpg/test/</code> (barman adds <code>&lt;cluster&gt;/</code> below it), and the
 MinIO user is limited to that prefix. Production clusters keep using
@@ -4157,7 +4185,7 @@ the switch (<code>kubectl cnpg backup &lt;cluster&gt; -n &lt;namespace&gt; --met
 <code>s3://cnpg/backups/&lt;cluster&gt;/</code> for restores and are no longer pruned by the retention policy.</p>
 <h2 id="moving-secrets">Moving secrets<a class="headerlink" href="#moving-secrets" title="Permanent link">&para;</a></h2>
 <p><code>hack/vault-kv-mv.sh</code> moves, renames or copies KV v2 secrets and folders, for example when
-an app moves into or out of <code>cluster-test</code>. It checks for conflicts before writing, verifies
+an app moves into or out of the test group. It checks for conflicts before writing, verifies
 every copy and never prints values. See <code>hack/vault-kv-mv.sh --help</code>.</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>hack/vault-kv-mv.sh<span class="w"> </span>-n<span class="w"> </span>--copy<span class="w"> </span>framsburg/paperless/<span class="w"> </span>framsburg/test/paperless/<span class="w">   </span><span class="c1"># preview</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>hack/vault-kv-mv.sh<span class="w"> </span>--copy<span class="w"> </span>framsburg/paperless/<span class="w"> </span>framsburg/test/paperless/

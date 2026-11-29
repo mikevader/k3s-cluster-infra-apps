@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://mikevader.github.io/k3s-cluster-infra-apps/adr/homepage-dashboard/">
       
       
-        <link rel="prev" href="../../apps/rails-app/">
+        <link rel="prev" href="../app-group-layout/">
       
       
         <link rel="next" href="../storage-network/">
@@ -406,7 +406,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="./" class="md-tabs__link">
+        <a href="../app-group-layout/" class="md-tabs__link">
           
   
   
@@ -3175,6 +3175,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../app-group-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App Group Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -3840,7 +3868,7 @@
     
     
       <li class="md-path__item">
-        <a href="./" class="md-path__link">
+        <a href="../app-group-layout/" class="md-path__link">
           
   <span class="md-ellipsis">
     Decisions
@@ -3868,6 +3896,10 @@
 <h1 id="adr-homepage-as-the-cluster-dashboard">ADR: Homepage as the cluster dashboard<a class="headerlink" href="#adr-homepage-as-the-cluster-dashboard" title="Permanent link">&para;</a></h1>
 <p><strong>Date:</strong> 2026-11-25
 <strong>Status:</strong> Accepted</p>
+<blockquote>
+<p>Since 2026-11-29 the app groups are <code>apps/NN-&lt;group&gt;/</code> (<a href="../app-group-layout/">ADR: app group layout</a>).
+<code>cluster-utility-apps</code> below is now <code>apps/50-home</code>, <code>cluster-test</code> is <code>apps/90-test</code>.</p>
+</blockquote>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>We want one start page listing every service on the cluster, with these requirements:</p>
 <ul>

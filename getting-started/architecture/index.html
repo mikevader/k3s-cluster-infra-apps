@@ -406,7 +406,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../adr/homepage-dashboard/" class="md-tabs__link">
+        <a href="../../adr/app-group-layout/" class="md-tabs__link">
           
   
   
@@ -3803,6 +3803,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../adr/app-group-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App Group Layout
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../adr/homepage-dashboard/" class="md-nav__link">
         
   
@@ -5134,38 +5162,47 @@
     K8s --&gt;|Status| ArgoCD</code></pre>
 <h3 id="repository-structure">Repository Structure<a class="headerlink" href="#repository-structure" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>k3s-cluster-infra-apps/
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── apps-root-config/          # ArgoCD ApplicationSets
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>│   └── applications/          # App of Apps pattern
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── cluster-init-apps/         # Bootstrap (MetalLB, cert-manager)
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── cluster-critical-apps/     # Core infra (Traefik, Longhorn, etc)
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── cluster-platform-apps/     # Platform services
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>└── cluster-*-apps/            # Application groups
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── apps-root-config/
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>│   ├── bootstrap/             # one parent Application per group
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│   └── applications/          # group files &lt;group&gt;.yaml (app of apps)
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>└── apps/
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    ├── 00-init/               # Argo CD, cluster resources
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    ├── 10-core/               # MetalLB, cert-manager, Traefik, Longhorn, GPU
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    ├── 20-platform/           # Vault, External Secrets, authentik, CNPG
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    ├── 30-observability/      # Prometheus/Grafana, Loki, Promtail, Uptime Kuma
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    ├── 40-media/              # Plex and media automation
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    ├── 50-home/               # household apps, dashboard
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    └── 90-test/               # apps being tried out (guardrails on)
 </span></code></pre></div>
+<p>See <a href="../../cluster-core/app-groups/">App-of-apps groups</a> for what goes into which group.</p>
 <h3 id="deployment-layers">Deployment Layers<a class="headerlink" href="#deployment-layers" title="Permanent link">&para;</a></h3>
 <ol>
-<li><strong>Layer 0 (Manual)</strong>: k3s cluster + ArgoCD installation</li>
-<li><strong>Layer 1 (ArgoCD)</strong>: cluster-init-apps (MetalLB, cert-manager)</li>
-<li><strong>Layer 2 (ArgoCD)</strong>: cluster-critical-apps (Traefik, Longhorn, Vault)</li>
-<li><strong>Layer 3 (ArgoCD)</strong>: cluster-platform-apps (Monitoring, databases)</li>
-<li><strong>Layer 4 (ArgoCD)</strong>: Applications</li>
+<li><strong>Manual</strong>: k3s cluster + Argo CD installation, then the <code>bootstrap</code> Application</li>
+<li><strong>init</strong> (<code>apps/00-init</code>): Argo CD itself, cluster resources</li>
+<li><strong>core</strong> (<code>apps/10-core</code>): MetalLB, cert-manager, Traefik, nginx, Longhorn, democratic-csi, NVIDIA</li>
+<li><strong>platform</strong> (<code>apps/20-platform</code>): Vault, External Secrets, authentik, CNPG</li>
+<li><strong>observability</strong> (<code>apps/30-observability</code>): monitoring stack, Loki, Promtail, Sloth, Uptime Kuma</li>
+<li><strong>Applications</strong>: media (<code>apps/40-media</code>), home (<code>apps/50-home</code>), test (<code>apps/90-test</code>)</li>
 </ol>
+<p>Argo CD doesn't wait for one layer before syncing the next. Several core apps read their
+secrets from Vault (platform) and retry until it is available.</p>
 <h3 id="application-dependencies">Application Dependencies<a class="headerlink" href="#application-dependencies" title="Permanent link">&para;</a></h3>
 <pre class="mermaid"><code>graph TD
-    subgraph "Layer 1: cluster-init-apps"
+    subgraph "core"
         CertManager[cert-manager]
-    end
-
-    subgraph "Layer 2: cluster-critical-apps"
         Traefik[traefik]
         Longhorn[longhorn]
+    end
+
+    subgraph "platform"
+        Vault[vault]
+        Authentik[authentik]
+    end
+
+    subgraph "observability"
         MonitoringStack[monitoring-stack]
         Loki[loki]
         Promtail[promtail]
-    end
-
-    subgraph "Layer 3: cluster-platform-apps"
-        Vault[vault]
-        Authentik[authentik]
     end
 
     CertManager --&gt; MonitoringStack
