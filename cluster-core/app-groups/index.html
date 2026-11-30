@@ -4170,7 +4170,8 @@ app can't take resources, network access or secrets from the rest of the cluster
 <h3 id="adding-an-app-to-the-test-group">Adding an app to the test group<a class="headerlink" href="#adding-an-app-to-the-test-group" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Put the manifests in <code>apps/90-test/&lt;app&gt;/</code> and add <code>&lt;app&gt;: {}</code> under <code>config.applications</code>
-   in <code>test.yaml</code>.</li>
+   in <code>test.yaml</code> (after the merge a workflow adds missing entries as <code>&lt;app&gt;: {}</code>, see
+   <a href="../argocd/#sync-app-folders-into-the-group-files">Argo CD → Sync app folders</a>).</li>
 <li>Render the app and check it fits the limits. Raise them per application, with a
    comment explaining why (see the existing apps).</li>
 <li>Secrets go to <code>secret/framsburg/test/&lt;app&gt;/...</code> and use
@@ -4188,7 +4189,7 @@ API must allow the control-plane node IPs on port 6443, not only the service IP
 </div>
 <div class="admonition note">
 <p class="admonition-title">Moving an app between groups</p>
-<p>See <a href="../argocd/#add-app-to-app-of-apps">Argo CD → Add app to app of apps</a>. Moving an app
+<p>See <a href="../argocd/#move-an-app-to-another-group">Argo CD → Move an app to another group</a>. Moving an app
 into the test group also moves its secrets: copy them to <code>framsburg/test/&lt;app&gt;/</code> first
 (<code>hack/vault-kv-mv.sh --copy</code>).</p>
 </div>

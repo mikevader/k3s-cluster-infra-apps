@@ -1670,10 +1670,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#add-app-to-app-of-apps" class="md-nav__link">
+  <a href="#sync-app-folders-into-the-group-files" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Add app to app of apps
+        Sync app folders into the group files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#move-an-app-to-another-group" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Move an app to another group
       
     </span>
   </a>
@@ -4079,10 +4090,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#add-app-to-app-of-apps" class="md-nav__link">
+  <a href="#sync-app-folders-into-the-group-files" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Add app to app of apps
+        Sync app folders into the group files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#move-an-app-to-another-group" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Move an app to another group
       
     </span>
   </a>
@@ -4371,16 +4393,66 @@ create its group file <code>apps-root-config/applications/&lt;name&gt;.yaml</cod
 and <a href="https://github.com/mikevader/charts/tree/master/charts/stable/app-of-apps">app-of-apps</a>
 charts. Both dependencies use the alias <code>config</code>, so all values sit under the <code>config:</code> key.
 The chart READMEs document every value; Renovate bumps the chart versions in <code>Chart.yaml</code>.</p>
-<h3 id="add-app-to-app-of-apps">Add app to app of apps<a class="headerlink" href="#add-app-to-app-of-apps" title="Permanent link">&para;</a></h3>
-<p>First make sure the application you want to add is in the right folder. Don't
-move aka remove it from the old folder as the old application still exists and 
-would sync your change aka remove the app!</p>
-<p>Add your app to the new app of apps for example under <code>config.applications</code> in
-<code>apps-root-config/applications/home.yaml</code></p>
-<p><strong>This assumes the application name has not changed!</strong>. You can now remove the
-app files from the old folder.</p>
+<h3 id="sync-app-folders-into-the-group-files">Sync app folders into the group files<a class="headerlink" href="#sync-app-folders-into-the-group-files" title="Permanent link">&para;</a></h3>
+<p>Every folder in a group's <code>subFolder</code> (e.g. <code>apps/40-media/plex</code>) is an application and
+needs an entry under <code>config.applications</code> in the group file. <code>hack/sync-apps.py</code> keeps the
+two in line, and it runs on its own:</p>
+<ul>
+<li><strong>Pull request</strong> (Lint workflow, job <em>App folder sync</em>): runs the tests and a dry run. The
+  log lists what will change after the merge. The job fails only on errors (an app moved
+  between groups, a name in two groups, an invalid folder name).</li>
+<li><strong>After the merge</strong> (workflow <em>Sync app folders</em>, on pushes to <code>master</code> that touch
+  <code>apps/**</code>): runs <code>--write</code> and pushes the changed group files to <code>master</code> as
+  <code>github-actions[bot]</code> with <code>[skip ci]</code>. The run summary shows what changed; Argo CD picks
+  up the commit like any other. Pull before you edit a group file. Start it by hand with
+  <em>Run workflow</em> if needed.</li>
+</ul>
+<p>Removal is still being tried out: the bot only reports entries whose folder is gone (in its
+log). Remove them by hand, or with <code>--prune</code>; to let the bot remove them, set
+<code>PRUNE_BY_DEFAULT = True</code> in the script.</p>
+<p>Locally, with <code>ruamel.yaml</code> (<code>uv run</code>, <code>pipx run</code> or <code>pip install ruamel.yaml</code>):</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>uv<span class="w"> </span>run<span class="w"> </span>hack/sync-apps.py<span class="w">                  </span><span class="c1"># show what would change</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>uv<span class="w"> </span>run<span class="w"> </span>hack/sync-apps.py<span class="w"> </span>--write<span class="w">          </span><span class="c1"># add the new folders as `&lt;app&gt;: {}`</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>uv<span class="w"> </span>run<span class="w"> </span>hack/sync-apps.py<span class="w"> </span>--write<span class="w"> </span>--prune<span class="w">  </span><span class="c1"># also remove entries whose folder is gone</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>uv<span class="w"> </span>run<span class="w"> </span>hack/sync-apps.py<span class="w"> </span>--check<span class="w">          </span><span class="c1"># exit 1 if a file is out of sync</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>hack/tests<span class="w">               </span><span class="c1"># tests (needs pytest)</span>
+</span></code></pre></div>
+<p>Adding the entry yourself in the same pull request is fine (e.g. with guardrail overrides);
+the bot then has nothing to do.</p>
+<ul>
+<li>New entries go after the last entry. Existing entries, their properties and every comment
+  stay as they are; the file is edited as text and nothing else changes.</li>
+<li>Removing an entry deletes the Application, with the app's <code>onRemoval</code> (shown in the
+  output). For now removal needs <code>--prune</code>; without it the entry is only reported.
+  The comments of a removed entry stay in the file. An anchor defined in it moves to the
+  next entry that uses it.</li>
+<li>Entries with their own <code>path:</code> (e.g. <code>bootstrap</code>) are always kept, and the folders they
+  point to aren't added again.</li>
+<li>Commented-out entries are plain comments: a folder <code>foo</code> is added even when <code># foo: {}</code>
+  is in the file. To park an app, move its folder to a name starting with a dot.</li>
+<li>Skipped: folders starting with a dot, empty folders, and the group names (<code>default</code>,
+  <code>test</code>, <code>init</code>, <code>core</code>, …; with a warning).</li>
+<li>It fails and changes nothing when a folder name isn't a valid Kubernetes name, or when an
+  application name would be in two groups, which includes a move (see below).</li>
+</ul>
 <p>The group file also sets the guardrails for the group's namespaces (quota, network
 policies, secret store). See <a href="../app-groups/">App-of-apps groups and guardrails</a>.</p>
+<h3 id="move-an-app-to-another-group">Move an app to another group<a class="headerlink" href="#move-an-app-to-another-group" title="Permanent link">&para;</a></h3>
+<p>Application names are global in Argo CD, so the old and the new parent must not both have
+the app. <code>hack/sync-apps.py</code> doesn't move apps; do it by hand in one commit:</p>
+<ol>
+<li>Check the app's <code>onRemoval</code> in the old group file (<code>delete</code> in the test group). If it is
+   <code>delete</code>, set <code>onRemoval: confirm</code> on the entry first, merge, and let the old parent sync.
+   With <code>confirm</code> (or <code>preserve</code>) the old parent doesn't delete the app's resources when the
+   entry goes away.</li>
+<li>In one commit: <code>git mv apps/&lt;old&gt;/&lt;app&gt; apps/&lt;new&gt;/&lt;app&gt;</code>, move the entry with its
+   properties from the old group file to the new one, and fit the properties to the new
+   group's guardrails (<a href="../app-groups/">App-of-apps groups</a>). Drop the <code>onRemoval</code> from
+   step 1 unless the new group needs it.</li>
+<li>After the merge the new parent adopts the Application and its Namespace, and the old
+   parent's pending prune goes away. Check both parents are synced and healthy.</li>
+</ol>
+<p>The application name (folder name) must stay the same, otherwise it is a new app.</p>
 <h2 id="github-webhook">GitHub Webhook<a class="headerlink" href="#github-webhook" title="Permanent link">&para;</a></h2>
 <p>This documentation describes how to setup a git webhook which notifies Argo CD
 on any source changes immedietly. Otherwise Argo CD will pull changes on a three
