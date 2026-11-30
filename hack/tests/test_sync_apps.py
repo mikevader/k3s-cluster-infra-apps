@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
 import textwrap
 from pathlib import Path
 
@@ -12,6 +13,7 @@ HACK = Path(__file__).resolve().parent.parent
 REPO = HACK.parent
 _spec = importlib.util.spec_from_file_location("sync_apps", HACK / "sync-apps.py")
 sync = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = sync  # dataclasses looks the module up while the class is built
 _spec.loader.exec_module(sync)
 
 
