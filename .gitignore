@@ -9,3 +9,6 @@ k3s-cluster-infra-apps.code-workspace
 /pv_backups/
 .claude/worktrees/
 .DS_Store
+
+# Python
+__pycache__/

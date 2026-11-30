@@ -12,6 +12,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  sync-apps:
+    name: App folder sync (tests and preview)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install ruamel.yaml and pytest
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet ruamel.yaml pytest
+
+      - name: Test hack/sync-apps.py
+        run: '"$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider hack/tests'
+
+      # Dry run: lists what the sync after the merge (sync-apps.yaml) will change and fails
+      # only on errors (moves between groups, duplicate or invalid app names)
+      - name: Preview group file changes
+        run: '"$RUNNER_TEMP/venv/bin/python" hack/sync-apps.py'
+
   build:
     name: Lint
     runs-on: ubuntu-latest
