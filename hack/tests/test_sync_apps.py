@@ -61,6 +61,12 @@ class Repo:
         return sync.main(["--repo", str(self.root), *args])
 
 
+@pytest.fixture(autouse=True)
+def no_github_annotations(monkeypatch):
+    """Warnings and errors go to stderr, also when the tests run on GitHub Actions."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+
+
 @pytest.fixture
 def repo(tmp_path: Path) -> Repo:
     return Repo(tmp_path)
