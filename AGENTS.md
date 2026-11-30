@@ -37,6 +37,7 @@ This is a multi-repo workspace for a home k3s cluster ecosystem. Six repos work 
 
 - Each group is `apps-root-config/applications/<group>.yaml` (parent Application and AppProject `<group>-apps`) over the defaults of the published `app-of-apps` chart (charts repo, all values under `config:`); the chart renders each app's Application, Namespace and guardrails (LimitRange, ResourceQuota, NetworkPolicies, Vault SecretStore, AppProject limits).
   Before adding, moving or resizing an app, choosing its group, adding, renaming or removing a group, or when an app is blocked by quota, network policy or the AppProject, read `docs/cluster-core/app-groups.md`.
+- After adding or removing an app folder, run `hack/sync-apps.py --write` (`--prune` to also remove entries; needs `ruamel.yaml`); CI runs `--check`. It refuses to move an app between groups: see `docs/cluster-core/argocd.md`.
 - Raise a guardrail per application in the group file (overlaid on the group value), with a comment explaining why. Test-group apps can't ship their own ResourceQuota, LimitRange, NetworkPolicy or SecretStore (blacklisted in the AppProject).
 
 ### Vault secrets (`k3s-cluster-infra-apps/`)

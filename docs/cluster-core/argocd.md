@@ -196,20 +196,58 @@ and [app-of-apps](https://github.com/mikevader/charts/tree/master/charts/stable/
 charts. Both dependencies use the alias `config`, so all values sit under the `config:` key.
 The chart READMEs document every value; Renovate bumps the chart versions in `Chart.yaml`.
 
-### Add app to app of apps
+### Sync app folders into the group files
 
-First make sure the application you want to add is in the right folder. Don't
-move aka remove it from the old folder as the old application still exists and 
-would sync your change aka remove the app!
+Every folder in a group's `subFolder` (e.g. `apps/40-media/plex`) is an application and
+needs an entry under `config.applications` in the group file. `hack/sync-apps.py` keeps the
+two in line:
 
-Add your app to the new app of apps for example under `config.applications` in
-`apps-root-config/applications/home.yaml`
+```sh
+uv run hack/sync-apps.py                  # show what would change
+uv run hack/sync-apps.py --write          # add the new folders as `<app>: {}`
+uv run hack/sync-apps.py --write --prune  # also remove entries whose folder is gone
+uv run hack/sync-apps.py --check          # exit 1 if a file is out of sync (CI)
+```
 
-**This assumes the application name has not changed!**. You can now remove the
-app files from the old folder.
+It needs `ruamel.yaml`: run it with `uv run` or `pipx run`, or `pip install ruamel.yaml`.
+The Lint workflow runs `--check` and the tests (`python -m pytest hack/tests`) on every
+pull request.
+
+- New entries go after the last entry. Existing entries, their properties and every comment
+  stay as they are; the file is edited as text and nothing else changes.
+- Removing an entry deletes the Application, with the app's `onRemoval` (shown in the
+  output). For now removal needs `--prune`; without it the entry is only reported.
+  The comments of a removed entry stay in the file. An anchor defined in it moves to the
+  next entry that uses it.
+- Entries with their own `path:` (e.g. `bootstrap`) are always kept, and the folders they
+  point to aren't added again.
+- Commented-out entries are plain comments: a folder `foo` is added even when `# foo: {}`
+  is in the file. To park an app, move its folder to a name starting with a dot.
+- Skipped: folders starting with a dot, empty folders, and the group names (`default`,
+  `test`, `init`, `core`, …; with a warning).
+- It fails and changes nothing when a folder name isn't a valid Kubernetes name, or when an
+  application name would be in two groups, which includes a move (see below).
 
 The group file also sets the guardrails for the group's namespaces (quota, network
 policies, secret store). See [App-of-apps groups and guardrails](app-groups.md).
+
+### Move an app to another group
+
+Application names are global in Argo CD, so the old and the new parent must not both have
+the app. `hack/sync-apps.py` doesn't move apps; do it by hand in one commit:
+
+1. Check the app's `onRemoval` in the old group file (`delete` in the test group). If it is
+   `delete`, set `onRemoval: confirm` on the entry first, merge, and let the old parent sync.
+   With `confirm` (or `preserve`) the old parent doesn't delete the app's resources when the
+   entry goes away.
+2. In one commit: `git mv apps/<old>/<app> apps/<new>/<app>`, move the entry with its
+   properties from the old group file to the new one, and fit the properties to the new
+   group's guardrails ([App-of-apps groups](app-groups.md)). Drop the `onRemoval` from
+   step 1 unless the new group needs it.
+3. After the merge the new parent adopts the Application and its Namespace, and the old
+   parent's pending prune goes away. Check both parents are synced and healthy.
+
+The application name (folder name) must stay the same, otherwise it is a new app.
 
 
 ## GitHub Webhook

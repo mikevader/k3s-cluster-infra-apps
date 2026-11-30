@@ -12,6 +12,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  sync-apps:
+    name: App folders in sync with group files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install ruamel.yaml and pytest
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet ruamel.yaml pytest
+
+      - name: Test hack/sync-apps.py
+        run: '"$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider hack/tests'
+
+      - name: Check group files
+        run: '"$RUNNER_TEMP/venv/bin/python" hack/sync-apps.py --check'
+
   build:
     name: Lint
     runs-on: ubuntu-latest

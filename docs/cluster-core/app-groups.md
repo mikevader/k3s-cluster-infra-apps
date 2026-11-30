@@ -95,7 +95,8 @@ app can't take resources, network access or secrets from the rest of the cluster
 ### Adding an app to the test group
 
 1. Put the manifests in `apps/90-test/<app>/` and add `<app>: {}` under `config.applications`
-   in `test.yaml`.
+   in `test.yaml` (`hack/sync-apps.py --write` does this for every new folder, see
+   [Argo CD → Sync app folders](argocd.md#sync-app-folders-into-the-group-files)).
 2. Render the app and check it fits the limits. Raise them per application, with a
    comment explaining why (see the existing apps).
 3. Secrets go to `secret/framsburg/test/<app>/...` and use
@@ -111,7 +112,7 @@ app can't take resources, network access or secrets from the rest of the cluster
     `*egressKubeApiRule`.
 
 !!! note "Moving an app between groups"
-    See [Argo CD → Add app to app of apps](argocd.md#add-app-to-app-of-apps). Moving an app
+    See [Argo CD → Move an app to another group](argocd.md#move-an-app-to-another-group). Moving an app
     into the test group also moves its secrets: copy them to `framsburg/test/<app>/` first
     (`hack/vault-kv-mv.sh --copy`).
 
