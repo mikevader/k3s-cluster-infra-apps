@@ -1,0 +1,72 @@
+---
+# After a merge, add new app folders to their group files and push the result to master.
+# Entries whose folder is gone are only reported for now (hack/sync-apps.py PRUNE_BY_DEFAULT).
+# Pushes made with GITHUB_TOKEN start no workflow runs; [skip ci] makes that explicit.
+name: Sync app folders
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - apps/**
+      - apps-root-config/**
+      - hack/sync-apps.py
+
+# One run at a time, none cancelled: a queued run picks up the merges before it
+concurrency:
+  group: sync-apps
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Sync app folders into group files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # latest master, not the commit that triggered the run
+          ref: master
+
+      - name: Install ruamel.yaml
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet ruamel.yaml
+
+      - name: Sync
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" hack/sync-apps.py --write | tee "$RUNNER_TEMP/sync.log"
+          {
+            echo '```text'
+            cat "$RUNNER_TEMP/sync.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit and push
+        shell: bash
+        run: |
+          if git diff --quiet -- apps-root-config/applications; then
+            echo "group files in sync, nothing to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps-root-config/applications
+          git commit --quiet \
+            -m "chore(apps-root-config): sync app folders into group files [skip ci]" \
+            -m "$(grep -E ': [+-] ' "$RUNNER_TEMP/sync.log" | grep -v '(kept' || true)"
+          git show --stat HEAD
+          for attempt in 1 2 3; do
+            if git push origin HEAD:master; then
+              exit 0
+            fi
+            echo "push rejected (attempt $attempt), rebasing on master"
+            git pull --rebase origin master
+          done
+          exit 1

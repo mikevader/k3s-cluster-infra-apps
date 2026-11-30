@@ -200,18 +200,33 @@ The chart READMEs document every value; Renovate bumps the chart versions in `Ch
 
 Every folder in a group's `subFolder` (e.g. `apps/40-media/plex`) is an application and
 needs an entry under `config.applications` in the group file. `hack/sync-apps.py` keeps the
-two in line:
+two in line, and it runs on its own:
+
+- **Pull request** (Lint workflow, job *App folder sync*): runs the tests and a dry run. The
+  log lists what will change after the merge. The job fails only on errors (an app moved
+  between groups, a name in two groups, an invalid folder name).
+- **After the merge** (workflow *Sync app folders*, on pushes to `master` that touch
+  `apps/**`): runs `--write` and pushes the changed group files to `master` as
+  `github-actions[bot]` with `[skip ci]`. The run summary shows what changed; Argo CD picks
+  up the commit like any other. Pull before you edit a group file. Start it by hand with
+  *Run workflow* if needed.
+
+Removal is still being tried out: the bot only reports entries whose folder is gone (in its
+log). Remove them by hand, or with `--prune`; to let the bot remove them, set
+`PRUNE_BY_DEFAULT = True` in the script.
+
+Locally, with `ruamel.yaml` (`uv run`, `pipx run` or `pip install ruamel.yaml`):
 
 ```sh
 uv run hack/sync-apps.py                  # show what would change
 uv run hack/sync-apps.py --write          # add the new folders as `<app>: {}`
 uv run hack/sync-apps.py --write --prune  # also remove entries whose folder is gone
-uv run hack/sync-apps.py --check          # exit 1 if a file is out of sync (CI)
+uv run hack/sync-apps.py --check          # exit 1 if a file is out of sync
+python -m pytest hack/tests               # tests (needs pytest)
 ```
 
-It needs `ruamel.yaml`: run it with `uv run` or `pipx run`, or `pip install ruamel.yaml`.
-The Lint workflow runs `--check` and the tests (`python -m pytest hack/tests`) on every
-pull request.
+Adding the entry yourself in the same pull request is fine (e.g. with guardrail overrides);
+the bot then has nothing to do.
 
 - New entries go after the last entry. Existing entries, their properties and every comment
   stay as they are; the file is edited as text and nothing else changes.

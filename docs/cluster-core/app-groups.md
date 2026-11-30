@@ -95,7 +95,7 @@ app can't take resources, network access or secrets from the rest of the cluster
 ### Adding an app to the test group
 
 1. Put the manifests in `apps/90-test/<app>/` and add `<app>: {}` under `config.applications`
-   in `test.yaml` (`hack/sync-apps.py --write` does this for every new folder, see
+   in `test.yaml` (after the merge a workflow adds missing entries as `<app>: {}`, see
    [Argo CD → Sync app folders](argocd.md#sync-app-folders-into-the-group-files)).
 2. Render the app and check it fits the limits. Raise them per application, with a
    comment explaining why (see the existing apps).

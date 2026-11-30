@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   sync-apps:
-    name: App folders in sync with group files
+    name: App folder sync (tests and preview)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,8 +27,10 @@ jobs:
       - name: Test hack/sync-apps.py
         run: '"$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider hack/tests'
 
-      - name: Check group files
-        run: '"$RUNNER_TEMP/venv/bin/python" hack/sync-apps.py --check'
+      # Dry run: lists what the sync after the merge (sync-apps.yaml) will change and fails
+      # only on errors (moves between groups, duplicate or invalid app names)
+      - name: Preview group file changes
+        run: '"$RUNNER_TEMP/venv/bin/python" hack/sync-apps.py'
 
   build:
     name: Lint

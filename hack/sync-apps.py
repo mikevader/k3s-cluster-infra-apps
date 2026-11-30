@@ -43,6 +43,9 @@ Usage:
   hack/sync-apps.py --check          # exit 1 if something would change (CI)
   hack/sync-apps.py --write --prune  # also remove entries without a folder
 
+CI: pull requests run the dry run (fails only on errors), and after a merge the workflow
+.github/workflows/sync-apps.yaml runs --write and pushes the result to master.
+
 Needs ruamel.yaml: `uv run hack/sync-apps.py`, `pipx run hack/sync-apps.py`, or
 `pip install ruamel.yaml`.
 """
