@@ -4,5 +4,5 @@ name: loki
 version: 1.0.0
 dependencies:
   - name: loki
-    version: 21.6.4
+    version: 21.6.6
     repository: oci://ghcr.io/grafana-community/helm-charts
