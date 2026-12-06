@@ -21,7 +21,7 @@ actual:
       enforce: true
       providerName: "Authentik"
       discoveryUrl: "https://authentik.framsburg.ch/application/o/actual/"
-      tokenExpiration: 3600
+      tokenExpiration: "openid-provider"
       existingSecret:
         name: "actualbudget-openid-secret"
         clientIdKey: "clientId"
