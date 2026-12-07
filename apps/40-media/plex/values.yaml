@@ -86,7 +86,7 @@ plex:
       enabled: true
       readonly: true
       type: pvc
-      size: 6Ti
+      size: 10Ti
       storageClass: truenas-nfs
       accessMode: ReadWriteMany
       retain: true
@@ -129,7 +129,7 @@ plex:
       enabled: true
       readonly: true
       type: pvc
-      size: 2Ti
+      size: 4Ti
       storageClass: truenas-nfs
       accessMode: ReadWriteMany
       retain: true
