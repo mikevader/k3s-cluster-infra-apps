@@ -8,5 +8,5 @@ dependencies:
     version: 8.7.1
     repository: https://mikevader.github.io/charts
   - name: flood
-    version: 6.8.2
+    version: 6.8.3
     repository: https://mikevader.github.io/charts
