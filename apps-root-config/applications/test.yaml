@@ -82,6 +82,19 @@ config:
     - group: rbac.authorization.k8s.io
       kind: ClusterRoleBinding
       name: hajimari
+    # github-runners (Actions Runner Controller)
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: autoscalinglisteners.actions.github.com
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: autoscalingrunnersets.actions.github.com
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: ephemeralrunners.actions.github.com
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: ephemeralrunnersets.actions.github.com
 
   # The guardrails above are owned by the parent app (project "default"); test apps must not
   # create their own to loosen them.
@@ -129,6 +142,22 @@ config:
           requests.cpu: "2"
           requests.memory: 4Gi
           limits.memory: 8Gi
+    github-runners:
+      # the CRDs are too big for client-side apply
+      helmServerSideApply: true
+      serverSideDiff: true
+      # controller + 5 listeners + up to 8 runners (limits 2 CPU / 4Gi each)
+      resourceQuota:
+        hard:
+          requests.cpu: "3"
+          requests.memory: 10Gi
+          limits.cpu: "20"
+          limits.memory: 36Gi
+          pods: "18"
+      networkPolicy:
+        extraEgress:
+          # controller and listeners talk to the Kubernetes API
+          - *egressKubeApiRule
     # homer: {}
     httpbin:
       helmServerSideApply: true
