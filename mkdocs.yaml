@@ -144,6 +144,8 @@ nav:
           - Secrets Store CSI: platform/secrets-csi.md
           - External Secrets: platform/external-secrets.md
           - Vault Integration: platform/vault-integration.md
+      - CI/CD:
+          - GitHub Runners: platform/github-runners.md
       - Mails: platform/mail-service.md
   - Applications:
       - Media:

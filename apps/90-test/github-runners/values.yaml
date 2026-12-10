@@ -1,4 +1,5 @@
 ---
+# Setup and adding a repository: docs/platform/github-runners.md
 gha-runner-scale-set-controller:
   fullnameOverride: arc-controller
   serviceAccount:
