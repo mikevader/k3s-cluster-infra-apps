@@ -1,0 +1,29 @@
+---
+apiVersion: v2
+name: github-runners
+description: Self-hosted GitHub Actions runners (Actions Runner Controller)
+version: 0.0.0
+dependencies:
+  - name: gha-runner-scale-set-controller
+    version: 0.15.1
+    repository: oci://ghcr.io/actions/actions-runner-controller-charts
+  - name: gha-runner-scale-set
+    alias: monitoring
+    version: 0.15.1
+    repository: oci://ghcr.io/actions/actions-runner-controller-charts
+  - name: gha-runner-scale-set
+    alias: container-images
+    version: 0.15.1
+    repository: oci://ghcr.io/actions/actions-runner-controller-charts
+  - name: gha-runner-scale-set
+    alias: charts
+    version: 0.15.1
+    repository: oci://ghcr.io/actions/actions-runner-controller-charts
+  - name: gha-runner-scale-set
+    alias: k3s-cluster-infra-apps
+    version: 0.15.1
+    repository: oci://ghcr.io/actions/actions-runner-controller-charts
+  - name: gha-runner-scale-set
+    alias: heinzelmann
+    version: 0.15.1
+    repository: oci://ghcr.io/actions/actions-runner-controller-charts

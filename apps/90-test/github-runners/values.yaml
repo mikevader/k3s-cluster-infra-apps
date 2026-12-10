@@ -1,0 +1,80 @@
+---
+# Setup and adding a repository: docs/platform/github-runners.md
+gha-runner-scale-set-controller:
+  fullnameOverride: arc-controller
+  serviceAccount:
+    name: arc-controller
+  flags:
+    logLevel: info
+    # Roles in this namespace instead of ClusterRoles
+    watchSingleNamespace: github-runners
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+# One scale set per repository: a personal GitHub account has no account-wide runners.
+# All of them answer to `runs-on: homelab-ubuntu-26.04`. Labels are only registered when the
+# scale set is created.
+# Sizes (maxRunners x resources) must fit the resourceQuota in
+# apps-root-config/applications/test.yaml.
+monitoring: &scaleSet
+  githubConfigUrl: https://github.com/mikevader/monitoring
+  runnerScaleSetName: runner-monitoring
+  githubConfigSecret: github-app
+  scaleSetLabels:
+    - homelab-ubuntu-26.04
+  minRunners: 0
+  maxRunners: 1
+  controllerServiceAccount:
+    namespace: github-runners
+    name: arc-controller
+  # After the controller; on removal, before it, so it can still run the finalizers
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  template:
+    spec:
+      automountServiceAccountToken: false
+      # root in the job (sudo) isn't root on the node
+      hostUsers: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      containers:
+        - name: runner
+          image: ghcr.io/mikevader/actions-runner:v2.338.2
+          command: ["/home/runner/run.sh"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+              ephemeral-storage: 2Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+              ephemeral-storage: 20Gi
+
+container-images:
+  <<: *scaleSet
+  githubConfigUrl: https://github.com/mikevader/container-images
+  runnerScaleSetName: runner-container-images
+
+charts:
+  <<: *scaleSet
+  githubConfigUrl: https://github.com/mikevader/charts
+  runnerScaleSetName: runner-charts
+  maxRunners: 2
+
+k3s-cluster-infra-apps:
+  <<: *scaleSet
+  githubConfigUrl: https://github.com/mikevader/k3s-cluster-infra-apps
+  runnerScaleSetName: runner-k3s-cluster-infra-apps
+  maxRunners: 2
+
+heinzelmann:
+  <<: *scaleSet
+  githubConfigUrl: https://github.com/mikevader/heinzelmann
+  runnerScaleSetName: runner-heinzelmann
+  maxRunners: 2
