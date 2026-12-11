@@ -77,4 +77,5 @@ heinzelmann:
   <<: *scaleSet
   githubConfigUrl: https://github.com/mikevader/heinzelmann
   runnerScaleSetName: runner-heinzelmann
-  maxRunners: 2
+  minRunners: 1
+  maxRunners: 5
