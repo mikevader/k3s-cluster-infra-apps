@@ -42,6 +42,17 @@ monitoring: &scaleSet
       hostUsers: false
       nodeSelector:
         kubernetes.io/arch: amd64
+      # Runner pods are owned by EphemeralRunners, not a ReplicaSet, so the scheduler's default
+      # spreading doesn't apply, and a 250m request hides 1+ cores of real use: without this they
+      # pile up on one node. Soft, so a cordoned or full node never blocks a job.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              # every scale set's runners, not the listeners
+              actions-ephemeral-runner: "True"
       containers:
         - name: runner
           image: ghcr.io/mikevader/actions-runner:v2.339.0

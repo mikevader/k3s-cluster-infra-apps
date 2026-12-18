@@ -146,13 +146,16 @@ config:
       # the CRDs are too big for client-side apply
       helmServerSideApply: true
       serverSideDiff: true
-      # controller + 5 listeners + up to 8 runners (limits 2 CPU / 4Gi each)
+      # controller + 5 listeners + up to 11 runners (sum of maxRunners; 250m / 1Gi requests,
+      # 2 CPU / 4Gi limits each). Controller 10m / 64Mi, limits 500m / 256Mi; listeners
+      # 10m / 64Mi, limits 500m / 512Mi each. At full scale: requests 2.81 CPU / 11.4Gi,
+      # limits 25 CPU / 46.75Gi, 17 pods.
       resourceQuota:
         hard:
           requests.cpu: "3"
-          requests.memory: 10Gi
-          limits.cpu: "20"
-          limits.memory: 36Gi
+          requests.memory: 12Gi
+          limits.cpu: "25"
+          limits.memory: 48Gi
           pods: "18"
       networkPolicy:
         extraEgress:
