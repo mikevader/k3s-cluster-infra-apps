@@ -70,7 +70,7 @@ monitoring: &scaleSet
               actions-ephemeral-runner: "True"
       containers:
         - name: runner
-          image: ghcr.io/mikevader/actions-runner:v2.339.0
+          image: ghcr.io/mikevader/actions-runner:v2.339.1
           command: ["/home/runner/run.sh"]
           resources:
             requests:
