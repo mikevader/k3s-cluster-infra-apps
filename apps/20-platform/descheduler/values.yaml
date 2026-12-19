@@ -1,0 +1,72 @@
+---
+# Moves pods off nodes that are busy by real usage (metrics-server), so the scheduler can
+# place them on quieter nodes. Only LowNodeUtilization; see docs/platform/descheduler.md.
+descheduler:
+  kind: Deployment
+  deschedulingInterval: 10m
+
+  cmdOptions:
+    v: 3
+    # Logs what it would evict, evicts nothing. Remove once the logs look right.
+    dry-run: true
+
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+  service:
+    enabled: true
+  serviceMonitor:
+    enabled: true
+
+  deschedulerPolicy:
+    metricsProviders:
+      - source: KubernetesMetrics
+    profiles:
+      - name: default
+        pluginConfig:
+          - name: DefaultEvictor
+            args:
+              # Only pods below homelab-critical (100000): leaves critical, Longhorn and
+              # system pods alone. A value, not the class name, so it works without the class.
+              priorityThreshold:
+                value: 100000
+              # Not pods that just moved: no ping-pong between nodes
+              minPodAge: 1h
+              # Only if the pod fits on another node by its requests
+              nodeFit: true
+              podProtections:
+                # emptyDir pods may move (their scratch data is lost)
+                defaultDisabled:
+                  - PodsWithLocalStorage
+                # never pods with a PVC: Longhorn RWO volumes detach and reattach, databases
+                extraEnabled:
+                  - PodsWithPVC
+          - name: LowNodeUtilization
+            args:
+              metricsUtilization:
+                source: KubernetesMetrics
+              # % of allocatable in real use. A node is underutilized when all resources are
+              # below thresholds, overutilized when any is above targetThresholds. Pods move
+              # from over- to underutilized nodes; a node in between is left alone.
+              thresholds:
+                cpu: 35
+                memory: 50
+              targetThresholds:
+                cpu: 70
+                memory: 80
+              # metrics-based: at most 1 pod per overutilized node and run anyway
+              evictionLimits:
+                node: 1
+              evictableNamespaces:
+                exclude:
+                  # evicting a runner or a Renovate run kills the job
+                  - github-runners
+                  - renovate
+        plugins:
+          balance:
+            enabled:
+              - LowNodeUtilization

@@ -30,6 +30,7 @@ config:
     cnpg-system:
       helmServerSideApply: true
       serverSideDiff: true
+    descheduler: {}
     external-secrets:
       helmServerSideApply: true
     headlamp: {}
