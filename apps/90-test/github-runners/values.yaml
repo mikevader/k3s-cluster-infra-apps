@@ -38,6 +38,8 @@ monitoring: &scaleSet
   template:
     spec:
       automountServiceAccountToken: false
+      # interruptible CI work: apps/00-init/cluster-resources/priority-classes.yaml
+      priorityClassName: batch-low
       # root in the job (sudo) isn't root on the node
       hostUsers: false
       nodeSelector:

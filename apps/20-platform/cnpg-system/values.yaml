@@ -4,6 +4,9 @@ cloudnative-pg:
   crds:
     create: true
 
+  # apps/00-init/cluster-resources/priority-classes.yaml
+  priorityClassName: homelab-critical
+
   # # According to registry info the images are compatible with ARM64
   # affinity:
   #   nodeAffinity:

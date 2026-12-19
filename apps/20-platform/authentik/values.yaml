@@ -1,6 +1,8 @@
 ---
 authentik:
   global:
+    # apps/00-init/cluster-resources/priority-classes.yaml
+    priorityClassName: homelab-critical
     deploymentAnnotations:
       "sidecar.jaegertracing.io/inject": "true"
 
@@ -146,3 +148,5 @@ postgresql19:
       memory: 320Mi
     limits:
       memory: 1Gi
+  # apps/00-init/cluster-resources/priority-classes.yaml
+  priorityClassName: homelab-critical

@@ -2,8 +2,10 @@
 metallb:
   # Resources in this file: requests from 14d usage (Prometheus, 2026-12), memory just
   # above the peak; memory limit ~2x the peak; no CPU limit.
+  # Priority: apps/00-init/cluster-resources/priority-classes.yaml
   controller:
     logLevel: warn
+    priorityClassName: homelab-critical
     resources:
       requests:
         cpu: 10m
@@ -13,6 +15,7 @@ metallb:
 
   speaker:
     logLevel: warn
+    priorityClassName: homelab-critical
     resources:
       requests:
         cpu: 20m
@@ -22,6 +25,7 @@ metallb:
 
   frr-k8s:
     frrk8s:
+      priorityClassName: homelab-critical
       resources:
         requests:
           cpu: 10m

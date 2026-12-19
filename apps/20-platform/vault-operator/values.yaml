@@ -3,6 +3,9 @@ vault-operator:
   crdAnnotations:
     "helm.sh/hook": crd-install
 
+  # apps/00-init/cluster-resources/priority-classes.yaml
+  priorityClassName: homelab-critical
+
   livenessProbe:
     initialDelaySeconds: 120
     periodSeconds: 10

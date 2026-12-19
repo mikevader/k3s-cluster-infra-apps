@@ -1,6 +1,8 @@
 ---
 nginx:
   controller:
+    # apps/00-init/cluster-resources/priority-classes.yaml
+    priorityClassName: homelab-critical
     service:
       annotations:
         metallb.universe.tf/address-pool: external-on-internal
