@@ -7,6 +7,8 @@ external-secrets:
 
   # Requests from 14d usage (Prometheus, 2026-12), memory just above the peak; memory
   # limit ~2x the peak; no CPU limit.
+  # Priority: apps/00-init/cluster-resources/priority-classes.yaml
+  priorityClassName: homelab-critical
   resources:
     requests:
       cpu: 20m
@@ -14,6 +16,7 @@ external-secrets:
     limits:
       memory: 256Mi
   webhook:
+    priorityClassName: homelab-critical
     resources:
       requests:
         cpu: 10m
@@ -21,6 +24,7 @@ external-secrets:
       limits:
         memory: 128Mi
   certController:
+    priorityClassName: homelab-critical
     resources:
       requests:
         cpu: 10m

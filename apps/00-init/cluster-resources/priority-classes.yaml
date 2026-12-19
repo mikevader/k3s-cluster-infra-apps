@@ -1,0 +1,28 @@
+# Pod priorities. Pods without a class get 0. Priority decides two things:
+# - scheduling: a pending pod may evict (preempt) lower-priority pods to make room;
+# - node memory pressure: among pods using more than they request, the kubelet evicts
+#   lower-priority pods first.
+# CPU contention is shared by CPU request, not by priority: give critical pods requests.
+# Above these: longhorn-critical (1e9), system-cluster-critical and system-node-critical (2e9).
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: homelab-critical
+value: 100000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: >-
+  Platform the rest of the cluster depends on: ingress, MetalLB, cert-manager, Argo CD,
+  Vault, External Secrets, authentik, the CNPG operator.
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: batch-low
+value: -100
+globalDefault: false
+# Never evicts other pods to get scheduled; waits for room instead.
+preemptionPolicy: Never
+description: >-
+  Interruptible batch work: CI runners, Renovate. First to be preempted or evicted.

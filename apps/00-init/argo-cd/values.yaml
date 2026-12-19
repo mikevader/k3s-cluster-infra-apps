@@ -3,6 +3,8 @@ argo-cd:
 
   global:
     domain: argocd.framsburg.ch
+    # apps/00-init/cluster-resources/priority-classes.yaml
+    priorityClassName: homelab-critical
     logging:
       level: warn
 
@@ -99,6 +101,8 @@ argo-cd:
     exporter:
       enabled: false
     hardAntiAffinity: false
+    # the redis-ha subchart doesn't read argo-cd's global.priorityClassName
+    priorityClassName: homelab-critical
     # Resources in this file: requests from 14d usage (Prometheus, 2026-12), CPU ~p95 and
     # memory just above the peak; memory limit ~2x the peak; no CPU limit, so they can burst.
     redis:
@@ -109,6 +113,7 @@ argo-cd:
         limits:
           memory: 128Mi
     haproxy:
+      priorityClassName: homelab-critical
       resources:
         requests:
           cpu: 10m

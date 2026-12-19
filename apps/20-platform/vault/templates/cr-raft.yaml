@@ -8,6 +8,13 @@ spec:
   image: hashicorp/vault:2.2.2
   # bankVaultsImage: ghcr.io/banzaicloud/bank-vaults:latest
 
+  # merged into the pods the operator generates;
+  # apps/00-init/cluster-resources/priority-classes.yaml
+  vaultPodSpec:
+    priorityClassName: homelab-critical
+  vaultConfigurerPodSpec:
+    priorityClassName: homelab-critical
+
   affinity:
     podAntiAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:

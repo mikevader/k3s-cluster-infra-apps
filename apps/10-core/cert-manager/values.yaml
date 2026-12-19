@@ -5,6 +5,10 @@ cert-manager:
   # Declare variables to be passed into your templates.
   installCRDs: true
 
+  global:
+    # apps/00-init/cluster-resources/priority-classes.yaml
+    priorityClassName: homelab-critical
+
   dns01RecursiveNameserversOnly: true
   dns01RecursiveNameservers: "8.8.8.8:53"
 

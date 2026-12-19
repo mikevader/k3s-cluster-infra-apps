@@ -1,5 +1,7 @@
 ---
 traefik:
+  # apps/00-init/cluster-resources/priority-classes.yaml
+  priorityClassName: homelab-critical
   deployment:
     annotations: {}
       # reloader.stakater.com/match: "true"
