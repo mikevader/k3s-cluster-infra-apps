@@ -66,7 +66,15 @@ authentik:
     redis:
       host: '{{ .Release.Name }}-redis'
 
+  # Resources in this file: requests from 14d usage (Prometheus, 2026-12), CPU ~p95 and
+  # memory just above the peak; memory limit ~2x the peak; no CPU limit, so they can burst.
   server:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 800Mi
+      limits:
+        memory: 1536Mi
     ingress:
       enabled: true
       ingressClassName: traefik
@@ -98,6 +106,12 @@ authentik:
         readOnly: true
 
   worker:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 448Mi
+      limits:
+        memory: 1Gi
     volumes:
       - name: postgres-creds
         secret:
@@ -126,3 +140,9 @@ postgresql19:
   storage:
     className: longhorn
     requestedSize: 10Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 320Mi
+    limits:
+      memory: 1Gi

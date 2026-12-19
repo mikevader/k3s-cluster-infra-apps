@@ -12,6 +12,13 @@ longhorn:
     defaultReplicaCount: 2
     createDefaultDiskLabeledNodes: true
     defaultLonghornStaticStorageClass: longhorn
+  # Requests only (14d usage, 2026-12: ~135m CPU p95, ~630Mi peak): no limits, an OOM-killed
+  # or throttled manager stalls volume operations on its node.
+  longhornManager:
+    resources:
+      requests:
+        cpu: 150m
+        memory: 640Mi
   defaultBackupStore:
     backupTarget: 's3://longhorn@us-east-1/backups'
     backupTargetCredentialSecret: minio2-secret

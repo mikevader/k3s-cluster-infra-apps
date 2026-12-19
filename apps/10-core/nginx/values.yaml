@@ -14,6 +14,15 @@ nginx:
     serviceMonitor:
       create: true
 
+    # The chart's 90Mi request is well below real use (~215Mi peak over 14d, 2026-12);
+    # memory limit ~2x the peak, no CPU limit.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+
   tcp:
     30402: plex/torrent-transmission-utptcp:30402
     51413: hidden/transmission-utptcp:51413

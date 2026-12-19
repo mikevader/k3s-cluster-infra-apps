@@ -47,3 +47,21 @@ cert-manager:
     limits:
       cpu: 100m
       memory: 192Mi
+
+  # Requests from 14d usage (Prometheus, 2026-12), memory just above the peak; memory
+  # limit ~2x the peak; no CPU limit.
+  webhook:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        memory: 128Mi
+
+  cainjector:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 128Mi
+      limits:
+        memory: 256Mi

@@ -4,3 +4,26 @@ external-secrets:
     enabled: true
   grafanaDashboard:
     enabled: true
+
+  # Requests from 14d usage (Prometheus, 2026-12), memory just above the peak; memory
+  # limit ~2x the peak; no CPU limit.
+  resources:
+    requests:
+      cpu: 20m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+  webhook:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+  certController:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 96Mi
+      limits:
+        memory: 192Mi

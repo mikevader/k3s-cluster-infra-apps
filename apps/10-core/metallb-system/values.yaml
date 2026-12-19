@@ -1,10 +1,61 @@
 ---
 metallb:
+  # Resources in this file: requests from 14d usage (Prometheus, 2026-12), memory just
+  # above the peak; memory limit ~2x the peak; no CPU limit.
   controller:
     logLevel: warn
+    resources:
+      requests:
+        cpu: 10m
+        memory: 128Mi
+      limits:
+        memory: 256Mi
 
   speaker:
     logLevel: warn
+    resources:
+      requests:
+        cpu: 20m
+        memory: 96Mi
+      limits:
+        memory: 256Mi
+
+  frr-k8s:
+    frrk8s:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 128Mi
+      frr:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 48Mi
+          limits:
+            memory: 256Mi
+      reloader:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            memory: 64Mi
+      frrMetrics:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 48Mi
+          limits:
+            memory: 96Mi
+      frrStatus:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
 
   prometheus:
     serviceMonitor:

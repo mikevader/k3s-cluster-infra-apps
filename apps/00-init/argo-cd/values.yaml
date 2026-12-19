@@ -99,6 +99,22 @@ argo-cd:
     exporter:
       enabled: false
     hardAntiAffinity: false
+    # Resources in this file: requests from 14d usage (Prometheus, 2026-12), CPU ~p95 and
+    # memory just above the peak; memory limit ~2x the peak; no CPU limit, so they can burst.
+    redis:
+      resources:
+        requests:
+          cpu: 20m
+          memory: 48Mi
+        limits:
+          memory: 128Mi
+    haproxy:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 128Mi
+        limits:
+          memory: 256Mi
     sentinel:
       # Cap sentinel CPU: redis 8.6.x sentinel can get stuck in an event-loop
       # busy-spin (~1 core) after a peer restarts/fails over. Normal usage ~10m.
@@ -113,6 +129,12 @@ argo-cd:
   controller:
     replicas: 1
     dynamicClusterDistribution: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 896Mi
+      limits:
+        memory: 1792Mi
     metrics:
       enabled: true
       serviceMonitor:
@@ -122,6 +144,12 @@ argo-cd:
 
   dex:
     enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 80Mi
+      limits:
+        memory: 192Mi
 #    extraArgs:
 #      - --disable-tls
 #    certificateSecret:
@@ -142,6 +170,12 @@ argo-cd:
 
     extraArgs:
       - --insecure
+    resources:
+      requests:
+        cpu: 10m
+        memory: 80Mi
+      limits:
+        memory: 256Mi
     ingress:
       enabled: false
     metrics:
@@ -157,6 +191,13 @@ argo-cd:
     env:
       - name: ARGOCD_EXEC_TIMEOUT
         value: '240s'
+    # Renders the Helm charts: short bursts of CPU and memory, so a roomy limit
+    resources:
+      requests:
+        cpu: 50m
+        memory: 192Mi
+      limits:
+        memory: 1Gi
     metrics:
       enabled: true
       serviceMonitor:
@@ -172,6 +213,12 @@ argo-cd:
 
   notifications:
     enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        memory: 128Mi
     metrics:
       enabled: true
       serviceMonitor:
