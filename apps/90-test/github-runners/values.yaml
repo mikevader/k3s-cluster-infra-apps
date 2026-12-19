@@ -42,11 +42,26 @@ monitoring: &scaleSet
       hostUsers: false
       nodeSelector:
         kubernetes.io/arch: amd64
+      # Prefer the 12-core workers; k3sworker05 (6 cores) only takes overflow. Together with
+      # maxSkew 2 below: the spread can never outscore this preference, but still balances
+      # runners between worker06 and worker07 (both plugins weigh 2, scores 0-100).
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - k3sworker06
+                      - k3sworker07
       # Runner pods are owned by EphemeralRunners, not a ReplicaSet, so the scheduler's default
       # spreading doesn't apply, and a 250m request hides 1+ cores of real use: without this they
       # pile up on one node. Soft, so a cordoned or full node never blocks a job.
       topologySpreadConstraints:
-        - maxSkew: 1
+        # 2, not 1: with 1, an empty worker05 ties with the node preference above
+        - maxSkew: 2
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
