@@ -5,5 +5,5 @@ description: Longhorn Chart
 version: 1.0.0
 dependencies:
   - name: longhorn
-    version: 1.13.0
+    version: 1.13.1
     repository: https://charts.longhorn.io
