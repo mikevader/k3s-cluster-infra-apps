@@ -57,10 +57,12 @@ monitoring: &scaleSet
         - name: runner
           image: ghcr.io/mikevader/actions-runner:v2.339.0
           command: ["/home/runner/run.sh"]
+          # A busy runner uses ~1.8 cores and ~2Gi (14d p95, 2026-12). The request is what
+          # the scheduler places by: too low and runners pile up on one node.
           resources:
             requests:
-              cpu: 250m
-              memory: 1Gi
+              cpu: "1"
+              memory: 2Gi
               ephemeral-storage: 2Gi
             limits:
               cpu: "2"
