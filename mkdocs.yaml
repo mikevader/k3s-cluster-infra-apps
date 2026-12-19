@@ -146,6 +146,7 @@ nav:
           - Vault Integration: platform/vault-integration.md
       - CI/CD:
           - GitHub Runners: platform/github-runners.md
+      - Descheduler: platform/descheduler.md
       - Mails: platform/mail-service.md
   - Applications:
       - Media:
