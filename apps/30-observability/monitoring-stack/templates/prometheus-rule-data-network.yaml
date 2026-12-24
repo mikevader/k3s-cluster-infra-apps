@@ -1,0 +1,5 @@
+{{- /*
+  Rendered verbatim from files/ so that Helm leaves the Prometheus alert
+  templating ({{ $labels.x }}, {{ $value }}) alone.
+*/ -}}
+{{ .Files.Get "files/prometheus-rule-data-network.yaml" }}

@@ -1,0 +1,124 @@
+{{- /*
+  Pings every node and TrueNAS over the data network (VLAN 20) from every node.
+  Alerts: files/prometheus-rule-data-network.yaml
+*/ -}}
+{{- $probe := .Values.dataNetworkProbe }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: data-network-probe
+  labels:
+    app.kubernetes.io/name: data-network-probe
+data:
+  blackbox.yml: |
+    modules:
+      icmp_data:
+        prober: icmp
+        # Slower replies count as lost
+        timeout: 1s
+        icmp:
+          preferred_ip_protocol: ip4
+          ip_protocol_fallback: false
+          # Large packets fail first when the link degrades
+          payload_size: {{ $probe.payloadSize }}
+          dont_fragment: true
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: data-network-probe
+  labels:
+    app.kubernetes.io/name: data-network-probe
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: data-network-probe
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: data-network-probe
+      annotations:
+        checksum/config: {{ $probe | toJson | sha256sum }}
+    spec:
+      # Uses the node's own VLAN 20 interface. Prometheus scrapes the node IP
+      # over the LAN, so results still arrive when the data network is down.
+      hostNetwork: true
+      automountServiceAccountToken: false
+      tolerations:
+        - operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: blackbox-exporter
+          image: "{{ $probe.image.repository }}:{{ $probe.image.tag }}"
+          args:
+            - --config.file=/config/blackbox.yml
+            - --web.listen-address=$(NODE_IP):{{ $probe.port }}
+          env:
+            - name: NODE_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+          ports:
+            - name: http-probe
+              containerPort: {{ $probe.port }}
+              hostPort: {{ $probe.port }}
+          readinessProbe:
+            httpGet:
+              path: /-/healthy
+              port: http-probe
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          # ICMP with the don't-fragment bit needs a raw socket
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["NET_RAW"]
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: data-network-probe
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: data-network-probe
+  labels:
+    app.kubernetes.io/name: data-network-probe
+spec:
+  jobLabel: app.kubernetes.io/name
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: data-network-probe
+  podMetricsEndpoints:
+    {{- range $name, $ip := $probe.targets }}
+    - port: http-probe
+      path: /probe
+      interval: 15s
+      scrapeTimeout: 5s
+      params:
+        module: ["icmp_data"]
+        target: [{{ $ip | quote }}]
+      relabelings:
+        # A node pinging itself says nothing about the network
+        - action: drop
+          sourceLabels: [__meta_kubernetes_pod_node_name]
+          regex: {{ $name | quote }}
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: source_node
+        - targetLabel: target_node
+          replacement: {{ $name | quote }}
+    {{- end }}
