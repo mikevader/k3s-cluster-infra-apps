@@ -86,6 +86,51 @@ kubectl logs -n kube-system -l app=flannel --tail=100
 kubectl rollout restart daemonset kube-flannel -n kube-system
 ```
 
+## Data Network (VLAN 20) Degraded
+
+Runbook for the alerts `DataNetworkPacketLoss`, `DataNetworkLatencyHigh` and
+`DataNetworkProbeMissing`.
+
+VLAN 20 (`10.20.2.0/24`) carries all pod traffic between nodes, including cluster DNS, and
+Longhorn replication. Nodes stay `Ready` when it breaks, because the kubelet uses the LAN.
+
+**Symptoms**:
+
+- External routes don't answer, apps can't reach each other, DNS lookups in pods time out
+- Many Longhorn volumes are degraded, attaching volumes times out
+
+**Diagnosis**:
+
+1. Find the affected nodes. The alert names them; for all pairs, query
+   `source_target:data_network_probe_loss:ratio5m > 0.2` in Prometheus.
+
+2. Compare both networks from a worker. LAN clean and VLAN 20 lossy confirms the problem:
+
+   ```bash
+   ping -c 20 -s 1400 192.168.42.121   # k3smaster2, LAN
+   ping -c 20 -s 1400 10.20.2.3        # k3smaster2, VLAN 20
+   ```
+
+3. **Before restarting anything**, save the state of the data NIC on the Proxmox host
+   (`bridge link | grep vmbr1` shows its name), and the port counters and log of the data switch:
+
+   ```bash
+   ethtool <nic>; ethtool -a <nic>; ethtool -S <nic>
+   journalctl -k --since "-1h"
+   ```
+
+**Fix**:
+
+1. Unplug and replug the data cable of one affected host. If that helps, the fault is in the
+   link or the switch port.
+2. Otherwise reboot the affected Proxmox hosts one at a time. On 2026-12-24 this restored the
+   network, but the cause was not found.
+3. Wait until Longhorn has rebuilt all volumes before the next maintenance:
+
+   ```bash
+   kubectl get volumes.longhorn.io -n longhorn-system | grep degraded
+   ```
+
 ## Service Access Issues
 
 See [Common Issues - Service Not Accessible](common-issues.md#service-not-accessible)

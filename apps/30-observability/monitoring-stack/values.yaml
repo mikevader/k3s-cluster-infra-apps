@@ -495,3 +495,21 @@ kube-prometheus-stack:
         - secretName: prometheus-framsburg-ch-tls
           hosts:
             - prometheus.framsburg.ch
+
+# Pings every node and TrueNAS over VLAN 20 from every node, see
+# templates/data-network-probe.yaml. Data IPs come from hosts.yaml (data_ip) in
+# the monitoring repo; keep the names equal to the Kubernetes node names.
+dataNetworkProbe:
+  image:
+    repository: quay.io/prometheus/blackbox-exporter
+    tag: v0.30.0
+  port: 9115
+  payloadSize: 1400
+  targets:
+    k3smaster1: 10.20.2.2
+    k3smaster2: 10.20.2.3
+    k3smaster4: 10.20.2.4
+    k3sworker05: 10.20.2.11
+    k3sworker06: 10.20.2.12
+    k3sworker07: 10.20.2.13
+    truenas: 10.20.2.100

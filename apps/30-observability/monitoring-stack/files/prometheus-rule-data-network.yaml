@@ -1,0 +1,91 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: data-network-rules
+  labels:
+    app: data-network-probe
+spec:
+  groups:
+    # ------------------------------------------------------------------------
+    # Data network (VLAN 20, 10.20.2.0/24): pod overlay, Longhorn replication
+    # and TrueNAS. Nodes stay Ready when it breaks, because the kubelet talks
+    # to the API server over the LAN.
+    #
+    # Each node pings every other node and TrueNAS. The rules take the median
+    # over all source nodes, so one broken node raises one alert for itself
+    # instead of one for each of its peers.
+    # ------------------------------------------------------------------------
+    - name: data-network.recording
+      interval: 30s
+      rules:
+        - record: source_target:data_network_probe_loss:ratio5m
+          expr: |-
+            1 - avg by (source_node, target_node) (
+              avg_over_time(probe_success{job="data-network-probe"}[5m])
+            )
+
+        # Failed probes report a duration of 0 and must not lower the average.
+        - record: source_target:data_network_probe_rtt_seconds:avg5m
+          expr: |-
+            avg by (source_node, target_node) (
+              avg_over_time(
+                (probe_icmp_duration_seconds{job="data-network-probe", phase="rtt"} > 0)[5m:15s]
+              )
+            )
+
+    - name: data-network.alerts
+      rules:
+        # All alerts are critical on purpose: Alertmanager routes warning and
+        # info to the null receiver.
+        - alert: DataNetworkPacketLoss
+          # Nodes that are NotReady (reboots) are left out. `for` also covers
+          # the 5m window that still contains the reboot afterwards.
+          expr: |-
+            quantile by (target_node) (0.5, source_target:data_network_probe_loss:ratio5m) > 0.2
+            unless on (target_node)
+            label_replace(
+              kube_node_status_condition{job="kube-state-metrics", condition="Ready", status="true"} == 0,
+              "target_node", "$1", "node", "(.+)"
+            )
+          for: 5m
+          labels:
+            severity: critical
+            job: data-network-probe
+          annotations:
+            summary: "Data network to {{ $labels.target_node }} is losing packets"
+            description: >-
+              Half of the nodes or more lose at least {{ $value | humanizePercentage }} of 1400-byte
+              pings to {{ $labels.target_node }} on VLAN 20. Pod traffic between nodes, cluster DNS and
+              Longhorn replication are affected, even though the nodes stay Ready.
+            runbook_url: "https://mikevader.github.io/k3s-cluster-infra-apps/troubleshooting/network/#data-network-vlan-20-degraded"
+
+        - alert: DataNetworkLatencyHigh
+          # Normal is below 1 ms, and up to about 20 ms during Longhorn rebuilds.
+          expr: |-
+            quantile by (target_node) (0.5, source_target:data_network_probe_rtt_seconds:avg5m) > 0.05
+          for: 10m
+          labels:
+            severity: critical
+            job: data-network-probe
+          annotations:
+            summary: "Data network to {{ $labels.target_node }} is slow"
+            description: >-
+              The median round trip to {{ $labels.target_node }} on VLAN 20 is
+              {{ $value | humanizeDuration }}. Normal is below 1 ms.
+            runbook_url: "https://mikevader.github.io/k3s-cluster-infra-apps/troubleshooting/network/#data-network-vlan-20-degraded"
+
+        - alert: DataNetworkProbeMissing
+          # Without probe results the two alerts above can never fire.
+          expr: |-
+            absent(probe_success{job="data-network-probe"})
+          for: 15m
+          labels:
+            severity: critical
+            job: data-network-probe
+          annotations:
+            summary: "The data network is not being monitored"
+            description: >-
+              Prometheus has had no results from data-network-probe for 15 minutes. Check the DaemonSet
+              and the PodMonitor in the monitoring-stack namespace.
+            runbook_url: "https://mikevader.github.io/k3s-cluster-infra-apps/troubleshooting/network/#data-network-vlan-20-degraded"
