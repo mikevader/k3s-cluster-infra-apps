@@ -255,7 +255,7 @@ kube-prometheus-stack:
         group_wait: 30s
         group_interval: 5m
         repeat_interval: 3h
-        receiver: slack
+        receiver: chat
         routes:
           - receiver: 'null'
             matchers:
@@ -281,7 +281,7 @@ kube-prometheus-stack:
           equal: [alertname, cluster, service]
       receivers:
         - name: 'null'
-        - name: slack
+        - name: chat
           slack_configs:
             - channel: '#alerts'
               color: '{{ template "slack.color" . }}'
@@ -301,6 +301,11 @@ kube-prometheus-stack:
                 - type: button
                   text: 'Silence :no_bell:'
                   url: '{{ template "__alert_silence_link" . }}'
+          discord_configs:
+            - webhook_url_file: '/etc/alertmanager/discord/webhook-url'
+              title: '{{ template "slack.title" . }}'
+              message: '{{ template "discord.message" . }}'
+              send_resolved: true
     templateFiles:
       template_1.tmpl: |-
           {{ define "__alert_silence_link" -}}
@@ -365,6 +370,27 @@ kube-prometheus-stack:
               good
               {{- end }}
           {{- end }}
+          {{ define "discord.silence_link" -}}
+              {{ .ExternalURL }}/#/silences/new?filter=%7B
+              {{- range $i, $label := .CommonLabels.SortedPairs -}}
+                  {{- if $i }}%2C%20{{ end -}}
+                  {{ $label.Name }}%3D%22{{ reReplaceAll " " "%20" $label.Value }}%22
+              {{- end -}}
+              %7D
+          {{- end }}
+          {{ define "discord.message" -}}
+              **Severity:** `{{ .CommonLabels.severity }}`
+              {{- range .Alerts }}
+              {{- "\n\n" -}}
+              **{{ .Annotations.summary }}**
+              {{- with .Annotations.description }}{{ "\n" }}{{ . }}{{ end }}
+              {{- with .Annotations.message }}{{ "\n" }}{{ . }}{{ end }}
+              {{- end }}
+              {{- "\n\n" -}}
+              {{- with (index .Alerts 0).Annotations.runbook_url }}[Runbook]({{ . }}) · {{ end -}}
+              {{- with (index .Alerts 0).Annotations.dashboard_url }}[Dashboard]({{ . }}) · {{ end -}}
+              [Silence]({{ template "discord.silence_link" . }})
+          {{- end }}
 
     ingress:
       enabled: true
@@ -389,6 +415,17 @@ kube-prometheus-stack:
       secrets:
         - slack-api-url
         - opsgenie
+      # Not in `secrets`: a missing secret there keeps the pod from starting. With
+      # an optional volume only the Discord notifications fail.
+      volumes:
+        - name: discord
+          secret:
+            secretName: alertmanager-discord
+            optional: true
+      volumeMounts:
+        - name: discord
+          mountPath: /etc/alertmanager/discord
+          readOnly: true
       externalUrl: https://alertmanager.framsburg.ch
 
   prometheus:
