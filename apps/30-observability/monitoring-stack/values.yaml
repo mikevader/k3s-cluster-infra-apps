@@ -14,7 +14,7 @@ kube-prometheus-stack:
     endpoints:
       - 192.168.42.120
       - 192.168.42.121
-      - 192.168.42.122
+      - 192.168.42.123
     service:
       enabled: true
       port: 10257
@@ -28,7 +28,7 @@ kube-prometheus-stack:
     endpoints:
       - 192.168.42.120
       - 192.168.42.121
-      - 192.168.42.122
+      - 192.168.42.123
     service:
       enabled: true
       port: 10259
@@ -42,7 +42,7 @@ kube-prometheus-stack:
     endpoints:
       - 192.168.42.120
       - 192.168.42.121
-      - 192.168.42.122
+      - 192.168.42.123
     service:
       enabled: true
       port: 10249
@@ -56,7 +56,7 @@ kube-prometheus-stack:
     endpoints:
       - 192.168.42.120
       - 192.168.42.121
-      - 192.168.42.122
+      - 192.168.42.123
     service:
       enabled: true
       port: 2381
@@ -260,6 +260,10 @@ kube-prometheus-stack:
           - receiver: 'null'
             matchers:
               - alertname="Watchdog"
+          # Only a warning upstream, but the only alerts when one node is down
+          - receiver: chat
+            matchers:
+              - alertname =~ "KubeNodeNotReady|etcdMembersDown"
           - receiver: 'null'
             matchers:
               - severity =~ "warning|info"
