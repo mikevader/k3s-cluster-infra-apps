@@ -260,6 +260,10 @@ kube-prometheus-stack:
           - receiver: 'null'
             matchers:
               - alertname="Watchdog"
+          # Only a warning upstream, but the only alerts when one node is down
+          - receiver: chat
+            matchers:
+              - alertname =~ "KubeNodeNotReady|etcdMembersDown"
           - receiver: 'null'
             matchers:
               - severity =~ "warning|info"
