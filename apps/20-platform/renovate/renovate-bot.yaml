@@ -67,6 +67,7 @@ spec:
           restartPolicy: Never
           securityContext:
             fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
           volumes:
             - name: config-volume
               configMap:
