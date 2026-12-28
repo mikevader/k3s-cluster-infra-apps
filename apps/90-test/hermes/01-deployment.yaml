@@ -7,7 +7,9 @@ metadata:
   labels:
     app: hermes-agent
 spec:
-  replicas: 1                         # Single instance (stateful agent)
+  # Stopped 2026-12-29, not removed: PVCs and secrets stay. 1 to start again (never more:
+  # stateful agent).
+  replicas: 0
   strategy:
     type: Recreate                    # Don't run two instances
   selector:
