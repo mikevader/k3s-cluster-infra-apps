@@ -6,7 +6,8 @@ metadata:
   labels:
     app: openclaw
 spec:
-  replicas: 1
+  # Stopped 2026-12-29, not removed: PVCs and secrets stay. 1 to start again.
+  replicas: 0
   selector:
     matchLabels:
       app: openclaw
