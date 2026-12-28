@@ -154,6 +154,8 @@ nav:
           - AdGuard Home: apps/adguard.md
           - Airprint: apps/airprint.md
           - VPN: apps/vpn.md
+      - AI Agents:
+          - Rahel: apps/rahel.md
       - Dashboard:
           - Homepage: apps/homepage.md
       - Monitoring:

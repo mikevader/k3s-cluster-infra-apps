@@ -1,0 +1,71 @@
+---
+# Hermes "managed scope": these keys win over /opt/data/config.yaml, and neither Rahel nor a
+# slash command can change them. Everything not listed here stays editable at runtime.
+# https://hermes-agent.nousresearch.com/docs/user-guide/managed-scope
+
+timezone: Europe/Zurich
+
+model:
+  provider: anthropic
+  default: claude-opus-5-6
+  base_url: https://api.anthropic.com
+
+agent:
+  reasoning_effort: medium
+  # Removed everywhere: Discord, cron jobs and subagents. Rahel reads untrusted text (web
+  # pages, later mails), so an injected instruction must not find a shell, a file or a browser.
+  disabled_toolsets:
+    - terminal
+    - code_execution
+    - file
+    - browser
+    - computer_use
+    - delegation
+    # would let her install MCP servers
+    - connections
+    # bans, roles, channels. Hermes adds this toolset on Discord even if the list below omits it
+    - discord_admin
+
+# What is left. Cron jobs get their own list, otherwise they start with the full CLI set.
+platform_toolsets:
+  discord: &toolsets
+    - web
+    - vision
+    - memory
+    - session_search
+    - skills
+    - todo
+    - clarify
+    - cronjob
+    # no MCP servers yet; replace with their names to allow them
+    - no_mcp
+  cron:
+    - web
+    - memory
+    - session_search
+    - skills
+    - todo
+    - no_mcp
+  api_server: *toolsets
+
+skills:
+  # new and changed skills wait for /skills approve
+  write_approval: true
+  # no !`command` blocks in skills
+  inline_shell: false
+
+approvals:
+  mode: manual
+  cron_mode: deny
+  unattended_mode: deny
+
+security:
+  redact_secrets: true
+  # no package or plugin installs at runtime; new versions come with the image
+  allow_lazy_installs: false
+
+# Only DISCORD_ALLOWED_USERS may talk to her: strangers get no pairing code
+unauthorized_dm_behavior: ignore
+
+discord:
+  require_mention: true
