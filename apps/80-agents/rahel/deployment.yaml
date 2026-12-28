@@ -1,0 +1,106 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rahel
+  labels:
+    app.kubernetes.io/name: rahel
+  annotations:
+    # restart when the Secret changes (rotated token or key)
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  # Two gateways must never share the data directory
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rahel
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rahel
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: hermes
+          image: docker.io/nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312
+          args: ["gateway", "run"]
+          # The init (s6-overlay) must start as root: it prepares the volume, then runs
+          # everything as user hermes (UID 10000). These are the capabilities it needs for that.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - CHOWN
+                - DAC_OVERRIDE
+                - FOWNER
+                - KILL
+                - SETGID
+                - SETUID
+          env:
+            - name: TZ
+              value: Europe/Zurich
+            # Pinned config. Not /etc/hermes: a mount there would hide files of the image.
+            - name: HERMES_MANAGED_DIR
+              value: /etc/rahel
+          envFrom:
+            - secretRef:
+                name: rahel-secret
+          # The API server listens on localhost only, so the kubelet can't probe it over HTTP
+          startupProbe:
+            exec:
+              command:
+                - curl
+                - -fsS
+                - -o
+                - /dev/null
+                - http://127.0.0.1:8642/health
+            periodSeconds: 10
+            timeoutSeconds: 5
+            # the first start seeds the volume
+            failureThreshold: 30
+          livenessProbe:
+            exec:
+              command:
+                - curl
+                - -fsS
+                - -o
+                - /dev/null
+                - http://127.0.0.1:8642/health
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+            - name: config
+              mountPath: /etc/rahel/config.yaml
+              subPath: config.yaml
+              readOnly: true
+            - name: config
+              mountPath: /opt/data/SOUL.md
+              subPath: SOUL.md
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: rahel-data
+        - name: config
+          configMap:
+            name: rahel-config

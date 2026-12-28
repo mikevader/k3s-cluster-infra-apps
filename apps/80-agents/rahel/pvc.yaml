@@ -1,0 +1,14 @@
+---
+# Everything Rahel learns: memory, skills, sessions, cron jobs. Covered by the default
+# Longhorn snapshot and backup jobs.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rahel-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 10Gi

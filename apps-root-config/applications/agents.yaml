@@ -86,4 +86,6 @@ config:
     - group: generators.external-secrets.io
       kind: "*"
 
-  applications: {}
+  applications:
+    # personal assistant (Hermes Agent), see docs/apps/rahel.md
+    rahel: {}
