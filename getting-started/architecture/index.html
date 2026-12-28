@@ -5262,7 +5262,8 @@
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    ├── 30-observability/      # Prometheus/Grafana, Loki, Promtail, Uptime Kuma
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    ├── 40-media/              # Plex and media automation
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    ├── 50-home/               # household apps, dashboard
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    └── 90-test/               # apps being tried out (guardrails on)
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    ├── 80-agents/             # AI agents (guardrails on)
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    └── 90-test/               # apps being tried out (guardrails on)
 </span></code></pre></div>
 <p>See <a href="../../cluster-core/app-groups/">App-of-apps groups</a> for what goes into which group.</p>
 <h3 id="deployment-layers">Deployment Layers<a class="headerlink" href="#deployment-layers" title="Permanent link">&para;</a></h3>
@@ -5272,7 +5273,7 @@
 <li><strong>core</strong> (<code>apps/10-core</code>): MetalLB, cert-manager, Traefik, nginx, Longhorn, democratic-csi, NVIDIA</li>
 <li><strong>platform</strong> (<code>apps/20-platform</code>): Vault, External Secrets, authentik, CNPG</li>
 <li><strong>observability</strong> (<code>apps/30-observability</code>): monitoring stack, Loki, Promtail, Sloth, Uptime Kuma</li>
-<li><strong>Applications</strong>: media (<code>apps/40-media</code>), home (<code>apps/50-home</code>), test (<code>apps/90-test</code>)</li>
+<li><strong>Applications</strong>: media (<code>apps/40-media</code>), home (<code>apps/50-home</code>), agents (<code>apps/80-agents</code>), test (<code>apps/90-test</code>)</li>
 </ol>
 <p>Argo CD doesn't wait for one layer before syncing the next. Several core apps read their
 secrets from Vault (platform) and retry until it is available.</p>

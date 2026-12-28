@@ -1625,6 +1625,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#agents-group" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agents group
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-renaming-or-removing-a-group" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3990,6 +4001,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#agents-group" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agents group
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-renaming-or-removing-a-group" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4159,6 +4181,12 @@ the application, so an application can't remove or loosen them.</p>
 <td>user-facing household apps and the dashboard</td>
 </tr>
 <tr>
+<td><code>apps/80-agents/</code></td>
+<td><code>agents.yaml</code></td>
+<td><code>agents-apps</code></td>
+<td>AI agents, with every guardrail on (see below)</td>
+</tr>
+<tr>
 <td><code>apps/90-test/</code></td>
 <td><code>test.yaml</code></td>
 <td><code>test-apps</code></td>
@@ -4283,6 +4311,17 @@ API must allow the control-plane node IPs on port 6443, not only the service IP
 into the test group also moves its secrets: copy them to <code>framsburg/test/&lt;app&gt;/</code> first
 (<code>hack/vault-kv-mv.sh --copy</code>).</p>
 </div>
+<h2 id="agents-group">Agents group<a class="headerlink" href="#agents-group" title="Permanent link">&para;</a></h2>
+<p>The agents group (<code>apps/80-agents/</code>) is for AI agents. They are real workloads, not trials,
+but act on untrusted input (mails, chats, web pages), so the group has the same guardrails and
+limits as the <a href="#test-group">test group</a>. Adding an app works the same way, with these differences:</p>
+<ul>
+<li><strong>Label:</strong> namespaces are labelled <code>client: cluster-agents</code>.</li>
+<li><strong>Secrets:</strong> <code>secret/framsburg/agents/&lt;app&gt;/...</code>, and <code>secret/framsburg/agents/shared/</code> for
+  the whole group (Vault role <code>agents-namespace</code>). Agents can't read test secrets and vice versa.</li>
+<li><strong>Cluster resources:</strong> none are whitelisted yet.</li>
+<li><strong>Removal:</strong> the chart default <code>onRemoval: confirm</code>, like the other production groups.</li>
+</ul>
 <h2 id="adding-renaming-or-removing-a-group">Adding, renaming or removing a group<a class="headerlink" href="#adding-renaming-or-removing-a-group" title="Permanent link">&para;</a></h2>
 <p>A group is an entry in <code>config.bootstrap</code> of <code>apps-root-config/bootstrap/values.yaml</code> plus
 its group file. <code>bootstrap</code> renders the parent Application <code>&lt;group&gt;-apps</code>, and the parent

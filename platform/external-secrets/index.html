@@ -4127,13 +4127,15 @@ placeholders ....</p>
 <li><strong>ClusterSecretStore <code>vault-backend</code></strong>
   (<code>apps/20-platform/external-secrets/templates/secret-store.yaml</code>) for production
   apps. It logs in with Vault role <code>externalsecrets</code> (policy <code>framsburg_read</code>: read-only on
-  <code>secret/framsburg/*</code>). Its <code>conditions</code> refuse namespaces labelled <code>client=cluster-test</code>.</li>
+  <code>secret/framsburg/*</code>). Its <code>conditions</code> refuse namespaces labelled <code>client=cluster-test</code>
+  or <code>client=cluster-agents</code>.</li>
 <li><strong>SecretStore <code>vault</code></strong> in every test-group namespace, rendered by
   <code>apps-root-config/applications</code> (<code>enableVaultSecretStore</code>, see
   <a href="../../cluster-core/app-groups/">App-of-apps groups</a>). It logs in with the namespace's
   ServiceAccount <code>vault-reader</code> and Vault role <code>test-namespace</code>, which only accepts
   namespaces labelled <code>client=cluster-test</code>. Vault needs <code>get namespaces</code> for that check
-  (ClusterRole <code>vault-namespace-reader</code>).</li>
+  (ClusterRole <code>vault-namespace-reader</code>). Agents-group namespaces get the same store with
+  Vault role <code>agents-namespace</code> and label <code>client=cluster-agents</code>.</li>
 </ul>
 <p>Policies and roles are defined in <code>externalConfig</code> of
 <code>apps/20-platform/vault/templates/cr-raft.yaml</code>.</p>
@@ -4148,7 +4150,7 @@ them. After removing one from <code>cr-raft.yaml</code>, delete it by hand:
 is clusterwide available, the only missing part is the <code>ExternalSecret</code>
 definition.</p>
 <p>As an example, the following is the OIDC client id and secret for grafana (a production
-app). A test-group app uses <code>secretStoreRef: { kind: SecretStore, name: vault }</code>
+app). A test-group or agents-group app uses <code>secretStoreRef: { kind: SecretStore, name: vault }</code>
 instead. I
 stored all the authentik OIDC clients in the vault. The external secret
 manifest resides in the templates folder of the monitoring stack.</p>
@@ -4240,9 +4242,20 @@ outside <code>framsburg/</code> is personal and only readable with an OIDC login
 <td>every test-group namespace</td>
 <td>SecretStore <code>vault</code> in the namespace</td>
 </tr>
+<tr>
+<td><code>framsburg/agents/&lt;namespace&gt;[/...]</code></td>
+<td>only that agents-group namespace</td>
+<td>SecretStore <code>vault</code> in the namespace</td>
+</tr>
+<tr>
+<td><code>framsburg/agents/shared/&lt;name&gt;</code></td>
+<td>every agents-group namespace</td>
+<td>SecretStore <code>vault</code> in the namespace</td>
+</tr>
 </tbody>
 </table>
-<p>The <code>test_namespace_read</code> policy grants exactly the last two rows. A test-group
+<p>The <code>test_namespace_read</code> policy grants exactly the two <code>framsburg/test/</code> rows,
+<code>agents_namespace_read</code> the two <code>framsburg/agents/</code> rows. A test-group
 namespace called <code>shared</code> would read <code>framsburg/test/shared/</code> as its own folder; every test
 namespace can read it anyway, so this gives it nothing extra.</p>
 <h3 id="cnpg-backups-in-the-test-group">CNPG backups in the test group<a class="headerlink" href="#cnpg-backups-in-the-test-group" title="Permanent link">&para;</a></h3>
@@ -4273,8 +4286,7 @@ MinIO user is limited to that prefix. Production clusters keep using
 </span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="w">  </span><span class="nv">AWS_ACCESS_KEY_ID</span><span class="o">=</span>cnpg-test<span class="w"> </span><span class="nv">AWS_SECRET_ACCESS_KEY</span><span class="o">=</span>&lt;secret<span class="w"> </span>key&gt;
 </span></code></pre></div>
 <p>Moving a cluster to <code>s3://cnpg/test/</code> starts a new, empty archive: take a backup right after
-the switch (<code>kubectl cnpg backup &lt;cluster&gt; -n &lt;namespace&gt; --method plugin
---plugin-name barman-cloud.cloudnative-pg.io</code>). The old backups stay under
+the switch (<code>kubectl cnpg backup &lt;cluster&gt; -n &lt;namespace&gt; --method plugin --plugin-name barman-cloud.cloudnative-pg.io</code>). The old backups stay under
 <code>s3://cnpg/backups/&lt;cluster&gt;/</code> for restores and are no longer pruned by the retention policy.</p>
 <h2 id="moving-secrets">Moving secrets<a class="headerlink" href="#moving-secrets" title="Permanent link">&para;</a></h2>
 <p><code>hack/vault-kv-mv.sh</code> moves, renames or copies KV v2 secrets and folders, for example when
