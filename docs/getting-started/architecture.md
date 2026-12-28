@@ -239,6 +239,7 @@ k3s-cluster-infra-apps/
     ├── 30-observability/      # Prometheus/Grafana, Loki, Promtail, Uptime Kuma
     ├── 40-media/              # Plex and media automation
     ├── 50-home/               # household apps, dashboard
+    ├── 80-agents/             # AI agents (guardrails on)
     └── 90-test/               # apps being tried out (guardrails on)
 ```
 
@@ -251,7 +252,7 @@ See [App-of-apps groups](../cluster-core/app-groups.md) for what goes into which
 3. **core** (`apps/10-core`): MetalLB, cert-manager, Traefik, nginx, Longhorn, democratic-csi, NVIDIA
 4. **platform** (`apps/20-platform`): Vault, External Secrets, authentik, CNPG
 5. **observability** (`apps/30-observability`): monitoring stack, Loki, Promtail, Sloth, Uptime Kuma
-6. **Applications**: media (`apps/40-media`), home (`apps/50-home`), test (`apps/90-test`)
+6. **Applications**: media (`apps/40-media`), home (`apps/50-home`), agents (`apps/80-agents`), test (`apps/90-test`)
 
 Argo CD doesn't wait for one layer before syncing the next. Several core apps read their
 secrets from Vault (platform) and retry until it is available.

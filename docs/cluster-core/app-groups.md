@@ -28,6 +28,7 @@ Groups are layers. The folder number orders them for people; Argo CD doesn't use
 | `apps/30-observability/` | `observability.yaml` | `observability-apps` | metrics, logs, alerts, uptime, monitoring of external systems |
 | `apps/40-media/` | `media.yaml` | `media-apps` | Plex and the media automation (namespace `plex`) |
 | `apps/50-home/` | `home.yaml` | `home-apps` | user-facing household apps and the dashboard |
+| `apps/80-agents/` | `agents.yaml` | `agents-apps` | AI agents, with every guardrail on (see below) |
 | `apps/90-test/` | `test.yaml` | `test-apps` | apps being tried out, with every guardrail on (see below) |
 
 Pick the group by what the app *is*, not by how important it feels. A group only needs
@@ -115,6 +116,18 @@ app can't take resources, network access or secrets from the rest of the cluster
     See [Argo CD → Move an app to another group](argocd.md#move-an-app-to-another-group). Moving an app
     into the test group also moves its secrets: copy them to `framsburg/test/<app>/` first
     (`hack/vault-kv-mv.sh --copy`).
+
+## Agents group
+
+The agents group (`apps/80-agents/`) is for AI agents. They are real workloads, not trials,
+but act on untrusted input (mails, chats, web pages), so the group has the same guardrails and
+limits as the [test group](#test-group). Adding an app works the same way, with these differences:
+
+- **Label:** namespaces are labelled `client: cluster-agents`.
+- **Secrets:** `secret/framsburg/agents/<app>/...`, and `secret/framsburg/agents/shared/` for
+  the whole group (Vault role `agents-namespace`). Agents can't read test secrets and vice versa.
+- **Cluster resources:** none are whitelisted yet.
+- **Removal:** the chart default `onRemoval: confirm`, like the other production groups.
 
 ## Adding, renaming or removing a group
 

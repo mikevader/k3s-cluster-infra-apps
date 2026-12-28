@@ -1,0 +1,89 @@
+---
+config:
+  repository: https://github.com/mikevader/k3s-cluster-infra-apps.git
+  # argocdNamespace: "argocd"
+  # server: "https://kubernetes.default.svc"
+  subFolder: apps/80-agents
+  namespace:
+    annotations: {}
+    labels:
+      # matched by the Vault role agents-namespace (apps/20-platform/vault/templates/cr-raft.yaml)
+      # and excluded from vault-backend (apps/20-platform/external-secrets/templates/secret-store.yaml)
+      client: cluster-agents
+
+  # Guardrails: AI agents act on untrusted input (mails, chats, web pages), so they must not be
+  # able to affect the rest of the cluster. Same limits as the test group (test.yaml).
+  # Chart defaults and per-application overrides: see the app-of-apps chart values
+  # (mikevader/charts: charts/stable/app-of-apps/values.yaml).
+
+  # Only the namespaces of the applications below may be deployed to
+  allowAllNamespaces: false
+
+  enableDefaultLimitRange: true
+  limitRange:
+    limits:
+      - type: Container
+        # applied to containers without resources (also needed for the quota below)
+        default:
+          cpu: 500m
+          memory: 512Mi
+        defaultRequest:
+          cpu: 10m
+          memory: 64Mi
+        max:
+          cpu: "4"
+          memory: 8Gi
+
+  # Per namespace. LoadBalancer/NodePort services are blocked so agents can't take
+  # MetalLB IPs or node ports.
+  enableDefaultResourceQuota: true
+  resourceQuota:
+    hard:
+      requests.cpu: "1"
+      requests.memory: 2Gi
+      limits.cpu: "4"
+      limits.memory: 4Gi
+      requests.storage: 20Gi
+      persistentvolumeclaims: "5"
+      pods: "10"
+      services.loadbalancers: "0"
+      services.nodeports: "0"
+
+  # Secrets: SecretStore "vault" per namespace, reading only secret/framsburg/agents/<namespace>[/...]
+  # and secret/framsburg/agents/shared/
+  enableVaultSecretStore: true
+  vaultSecretStore:
+    role: agents-namespace
+
+  # Inbound: same namespace + ingress controllers. Outbound: same namespace, DNS, internet.
+  enableDefaultNetworkPolicy: true
+  networkPolicy:
+    egress:
+      enabled: true
+
+  roleBindings:
+  #  - name: "team1"
+  #    kind: Group
+  #    clusterRoleName: "admin"
+
+  # Cluster-scoped resources agents actually need, by name (none so far). Note: Argo CD syncs as
+  # cluster-admin, so a whitelisted ClusterRoleBinding can still bind any ClusterRole.
+  clusterResourceWhitelist: []
+
+  # The guardrails above are owned by the parent app (project "default"); agents must not
+  # create their own to loosen them.
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+    - group: ""
+      kind: LimitRange
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    # Own stores or generators would authenticate to Vault from the ESO controller,
+    # bypassing the namespace's SecretStore "vault" and the egress policy
+    - group: external-secrets.io
+      kind: SecretStore
+    - group: generators.external-secrets.io
+      kind: "*"
+
+  applications: {}

@@ -168,6 +168,7 @@ k3s-cluster-infra-apps/
 │   ├── 30-observability/    # monitoring, logging
 │   ├── 40-media/            # media apps
 │   ├── 50-home/             # user applications
+│   ├── 80-agents/           # AI agents
 │   └── 90-test/             # apps being tried out
 ├── apps-root-config/        # app of apps: bootstrap + group files
 └── docs/                    # This documentation

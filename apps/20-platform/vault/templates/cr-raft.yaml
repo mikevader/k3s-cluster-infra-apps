@@ -101,6 +101,13 @@ spec:
           path "secret/data/framsburg/test/{{ "{{" }}identity.entity.aliases.${ accessor `kubernetes/` }.metadata.service_account_namespace{{ "}}" }}/*" { capabilities = ["read"] }
           # secrets shared by the whole cluster-test group (framsburg/test/shared/)
           path "secret/data/framsburg/test/shared/*" { capabilities = ["read"] }
+      # The same for agent namespaces (role agents-namespace): secret/framsburg/agents/<its namespace>[/...]
+      - name: agents_namespace_read
+        rules: |
+          path "secret/data/framsburg/agents/{{ "{{" }}identity.entity.aliases.${ accessor `kubernetes/` }.metadata.service_account_namespace{{ "}}" }}" { capabilities = ["read"] }
+          path "secret/data/framsburg/agents/{{ "{{" }}identity.entity.aliases.${ accessor `kubernetes/` }.metadata.service_account_namespace{{ "}}" }}/*" { capabilities = ["read"] }
+          # secrets shared by the whole cluster-agents group (framsburg/agents/shared/)
+          path "secret/data/framsburg/agents/shared/*" { capabilities = ["read"] }
     auth:
       - type: kubernetes
         roles:
@@ -120,6 +127,12 @@ spec:
             bound_service_account_names: ["vault-reader"]
             bound_service_account_namespace_selector: '{"matchLabels":{"client":"cluster-test"}}'
             policies: ["test_namespace_read"]
+            ttl: 1h
+          # The same for client=cluster-agents namespaces
+          - name: agents-namespace
+            bound_service_account_names: ["vault-reader"]
+            bound_service_account_namespace_selector: '{"matchLabels":{"client":"cluster-agents"}}'
+            policies: ["agents_namespace_read"]
             ttl: 1h
 
       - type: oidc
