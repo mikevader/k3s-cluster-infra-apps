@@ -88,7 +88,7 @@ GROUPS_DIR = "apps-root-config/applications"
 APPS_DIR = "apps"
 
 # Folder names that are never applications (group and AppProject names)
-IGNORED = {"default", "test", "init", "core", "platform", "observability", "media", "home"}
+IGNORED = {"default", "test", "init", "core", "platform", "observability", "media", "home", "agents"}
 
 # Remove entries without a folder unless --no-prune is given. False while removal is being
 # tried out: entries are only reported unless --prune is given.

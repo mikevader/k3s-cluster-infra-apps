@@ -10,4 +10,5 @@ config:
     - name: observability
     - name: media
     - name: home
+    - name: agents
     - name: test

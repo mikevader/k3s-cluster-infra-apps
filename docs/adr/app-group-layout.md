@@ -30,6 +30,7 @@ Groups are layers, in numbered folders under `apps/`:
 | `apps/30-observability/` | `observability` | metrics, logs, alerts, uptime |
 | `apps/40-media/` | `media` | Plex and media automation |
 | `apps/50-home/` | `home` | household apps, dashboard |
+| `apps/80-agents/` | `agents` | AI agents, all guardrails on (added 2026-12-28) |
 | `apps/90-test/` | `test` | apps being tried out, all guardrails on |
 
 - **The number is only in the folder name.** Group files (`<group>.yaml`), parent

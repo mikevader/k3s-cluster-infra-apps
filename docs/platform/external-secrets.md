@@ -37,13 +37,15 @@ The store is the connection to Vault. There are two kinds:
 - **ClusterSecretStore `vault-backend`**
   (`apps/20-platform/external-secrets/templates/secret-store.yaml`) for production
   apps. It logs in with Vault role `externalsecrets` (policy `framsburg_read`: read-only on
-  `secret/framsburg/*`). Its `conditions` refuse namespaces labelled `client=cluster-test`.
+  `secret/framsburg/*`). Its `conditions` refuse namespaces labelled `client=cluster-test`
+  or `client=cluster-agents`.
 - **SecretStore `vault`** in every test-group namespace, rendered by
   `apps-root-config/applications` (`enableVaultSecretStore`, see
   [App-of-apps groups](../cluster-core/app-groups.md)). It logs in with the namespace's
   ServiceAccount `vault-reader` and Vault role `test-namespace`, which only accepts
   namespaces labelled `client=cluster-test`. Vault needs `get namespaces` for that check
-  (ClusterRole `vault-namespace-reader`).
+  (ClusterRole `vault-namespace-reader`). Agents-group namespaces get the same store with
+  Vault role `agents-namespace` and label `client=cluster-agents`.
 
 Policies and roles are defined in `externalConfig` of
 `apps/20-platform/vault/templates/cr-raft.yaml`.
@@ -60,7 +62,7 @@ is clusterwide available, the only missing part is the `ExternalSecret`
 definition.
 
 As an example, the following is the OIDC client id and secret for grafana (a production
-app). A test-group app uses `secretStoreRef: { kind: SecretStore, name: vault }`
+app). A test-group or agents-group app uses `secretStoreRef: { kind: SecretStore, name: vault }`
 instead. I
 stored all the authentik OIDC clients in the vault. The external secret
 manifest resides in the templates folder of the monitoring stack.
@@ -116,8 +118,11 @@ outside `framsburg/` is personal and only readable with an OIDC login.
 | `framsburg/<app>[/...]` | production apps (all of `framsburg/*`, read-only) | ClusterSecretStore `vault-backend` |
 | `framsburg/test/<namespace>[/...]` | only that test-group namespace | SecretStore `vault` in the namespace |
 | `framsburg/test/shared/<name>` | every test-group namespace | SecretStore `vault` in the namespace |
+| `framsburg/agents/<namespace>[/...]` | only that agents-group namespace | SecretStore `vault` in the namespace |
+| `framsburg/agents/shared/<name>` | every agents-group namespace | SecretStore `vault` in the namespace |
 
-The `test_namespace_read` policy grants exactly the last two rows. A test-group
+The `test_namespace_read` policy grants exactly the two `framsburg/test/` rows,
+`agents_namespace_read` the two `framsburg/agents/` rows. A test-group
 namespace called `shared` would read `framsburg/test/shared/` as its own folder; every test
 namespace can read it anyway, so this gives it nothing extra.
 

@@ -52,7 +52,7 @@ subjects:
     namespace: vault
 
 ---
-# Kubernetes auth role test-namespace binds by namespace label
+# Kubernetes auth roles test-namespace and agents-namespace bind by namespace label
 # (bound_service_account_namespace_selector), so Vault has to read namespaces.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
