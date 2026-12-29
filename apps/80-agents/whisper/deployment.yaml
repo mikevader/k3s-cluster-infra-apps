@@ -83,8 +83,9 @@ spec:
           env:
             - name: WHISPER__INFERENCE_DEVICE
               value: cuda
+            # Not int8_float16: on the T1000 the encoder then returns only NaN, and the text is invented
             - name: WHISPER__COMPUTE_TYPE
-              value: int8_float16
+              value: int8_float32
             # Keep the model in GPU memory, otherwise the first message after a pause waits for it
             - name: STT_MODEL_TTL
               value: "-1"

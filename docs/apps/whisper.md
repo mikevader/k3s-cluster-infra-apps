@@ -46,6 +46,8 @@ kubectl -n whisper exec deploy/whisper -- nvidia-smi
 
 - **`Unexpected streaming transcription response type` in the log:** appears with every request and
   is harmless.
+- **Every recording gives the same or an unrelated sentence, with status 200:** check that
+  `WHISPER__COMPUTE_TYPE` is `int8_float32`. With `float16` the T1000 computes only invalid numbers.
 - **Pod stays `Pending` with `Insufficient nvidia.com/gpu`:** time slicing isn't active.
   `kubectl get node k3sworker07 -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'` must print `2`.
 - **Another agent should use it:** add its namespace to `whisper.networkPolicy.extraIngress` and
