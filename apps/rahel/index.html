@@ -3106,6 +3106,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#web-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web interface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#operation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4093,6 +4104,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#web-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web interface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#operation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4220,7 +4242,8 @@ in the <a href="../../cluster-core/app-groups/#agents-group">agents group</a>, n
 the outside in:</p>
 <ol>
 <li><strong>Group guardrails:</strong> no access to the LAN, the cluster or the Kubernetes API; Vault only
-   below <code>framsburg/agents/</code>.</li>
+   below <code>framsburg/agents/</code>. One exception: the pod reaches Traefik for the
+   <a href="#web-interface">web interface</a> sign-in. Her web tools refuse private addresses.</li>
 <li><strong>Pinned config:</strong> <code>config/hermes.yaml</code> is mounted as Hermes'
    <a href="https://hermes-agent.nousresearch.com/docs/user-guide/managed-scope">managed scope</a>. Its keys
    win over the config on the volume, and neither Rahel nor a slash command can change them.</li>
@@ -4261,6 +4284,60 @@ its own for Rahel (two gateways can't share a token):</p>
 </span></code></pre></div>
 <p>Then send Rahel a direct message, and <code>/sethome</code> in the chat that should receive reminders. In
 server channels she answers only when mentioned.</p>
+<h2 id="web-interface">Web interface<a class="headerlink" href="#web-interface" title="Permanent link">&para;</a></h2>
+<p><a href="https://rahel.framsburg.ch">https://rahel.framsburg.ch</a> is the Hermes Webapp: chats, settings, skills and scheduled jobs.</p>
+<div class="admonition danger">
+<p class="admonition-title">Signing in is shell access</p>
+<p>The Webapp contains a terminal in the container. Whoever signs in can read the Anthropic key
+and the Discord token, and Hermes accepts <strong>every</strong> account that Authentik admits. An
+application without a binding admits all users.</p>
+</div>
+<p>Set it up in Authentik before the merge (<em>Applications → Applications → Create with provider</em>):</p>
+<ol>
+<li><strong>Application:</strong> name <code>Rahel</code>, slug <code>rahel</code>.</li>
+<li>
+<p><strong>Provider:</strong> OAuth2/OpenID.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Client type</td>
+<td>Public</td>
+</tr>
+<tr>
+<td>Client ID</td>
+<td><code>rahel-webapp</code></td>
+</tr>
+<tr>
+<td>Redirect URI (strict)</td>
+<td><code>https://rahel.framsburg.ch/auth/callback</code></td>
+</tr>
+<tr>
+<td>Signing key</td>
+<td>an RSA key; without one Hermes rejects the login</td>
+</tr>
+<tr>
+<td>Encryption key</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Scopes</td>
+<td><code>openid</code>, <code>profile</code>, <code>email</code>, <code>offline_access</code></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Bindings:</strong> bind your own user, nothing else.</p>
+</li>
+</ol>
+<p>To check it: <em>Applications → Rahel → Check access</em> must fail for any other user. If the Webapp
+doesn't come up, <code>kubectl -n rahel exec deploy/rahel -- hermes webapp --status</code> gives the reason.</p>
 <h2 id="operation">Operation<a class="headerlink" href="#operation" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Persona and settings:</strong> edit <code>config/SOUL.md</code> or <code>config/hermes.yaml</code>; the merge restarts the
