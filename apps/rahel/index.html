@@ -18,7 +18,7 @@
         <link rel="prev" href="../vpn/">
       
       
-        <link rel="next" href="../homepage/">
+        <link rel="next" href="../whisper/">
       
       
         
@@ -3106,6 +3106,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#voice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Voice
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#web-interface" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3131,6 +3142,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../whisper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Whisper
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -4104,6 +4143,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#voice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Voice
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#web-interface" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4233,7 +4283,7 @@ in the <a href="../../cluster-core/app-groups/#agents-group">agents group</a>, n
 </thead>
 <tbody>
 <tr>
-<td>chat, memory, search in past chats, skills, to-dos, scheduled jobs, web search, reading images</td>
+<td>chat, voice messages, memory, search in past chats, skills, to-dos, scheduled jobs, web search, reading images</td>
 <td>shell, code, files, browser, subagents, installing MCP servers, Discord moderation</td>
 </tr>
 </tbody>
@@ -4242,8 +4292,9 @@ in the <a href="../../cluster-core/app-groups/#agents-group">agents group</a>, n
 the outside in:</p>
 <ol>
 <li><strong>Group guardrails:</strong> no access to the LAN, the cluster or the Kubernetes API; Vault only
-   below <code>framsburg/agents/</code>. One exception: the pod reaches Traefik for the
-   <a href="#web-interface">web interface</a> sign-in. Her web tools refuse private addresses.</li>
+   below <code>framsburg/agents/</code>. Two exceptions: the pod reaches Traefik for the
+   <a href="#web-interface">web interface</a> sign-in, and <a href="../whisper/">Whisper</a> for voice messages. Her web
+   tools refuse private addresses.</li>
 <li><strong>Pinned config:</strong> <code>config/hermes.yaml</code> is mounted as Hermes'
    <a href="https://hermes-agent.nousresearch.com/docs/user-guide/managed-scope">managed scope</a>. Its keys
    win over the config on the volume, and neither Rahel nor a slash command can change them.</li>
@@ -4283,7 +4334,47 @@ its own for Rahel (two gateways can't share a token):</p>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>rahel<span class="w"> </span>logs<span class="w"> </span>deploy/rahel<span class="w"> </span>-f
 </span></code></pre></div>
 <p>Then send Rahel a direct message, and <code>/sethome</code> in the chat that should receive reminders. In
-server channels she answers only when mentioned.</p>
+server channels she answers only when mentioned, except in those listed under
+<code>free_response_channels</code> in <code>config/hermes.yaml</code>. Send <code>/sethome</code> there, not together with a
+mention elsewhere: the mention opens a thread, and the thread becomes the home channel.</p>
+<h2 id="voice">Voice<a class="headerlink" href="#voice" title="Permanent link">&para;</a></h2>
+<p>Send a voice message where Rahel would also answer a typed one. She posts the recognized text
+(🎙️), then answers in text and as a voice message. Typed messages get a text answer only.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Effect in the current chat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/voice tts</code></td>
+<td>speaks every answer</td>
+</tr>
+<tr>
+<td><code>/voice off</code></td>
+<td>never speaks</td>
+</tr>
+<tr>
+<td><code>/voice on</code></td>
+<td>speaks only after a voice message (the default)</td>
+</tr>
+<tr>
+<td><code>/voice join</code>, <code>/voice leave</code></td>
+<td>conversation in the voice channel you are in</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Recognition</strong> runs on the cluster's GPU, see <a href="../whisper/">Whisper</a>: Swiss German in, High
+  German out. Check the posted text when names, dates or numbers matter.</li>
+<li><strong>Speech output</strong> is <a href="https://github.com/OHF-Voice/piper1-gpl">Piper</a>, computed in Rahel's pod.
+  Another voice from its <a href="https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/VOICES.md">list</a>:
+  change <code>tts.piper.voice</code> in <code>config/hermes.yaml</code>.</li>
+<li>The recording isn't sent to a speech service on the internet. The recognized text goes to
+  Claude like a typed message.</li>
+</ul>
 <h2 id="web-interface">Web interface<a class="headerlink" href="#web-interface" title="Permanent link">&para;</a></h2>
 <p><a href="https://rahel.framsburg.ch">https://rahel.framsburg.ch</a> is the Hermes Webapp: chats, settings, skills and scheduled jobs.</p>
 <div class="admonition danger">
