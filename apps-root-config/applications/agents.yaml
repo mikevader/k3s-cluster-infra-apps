@@ -104,3 +104,34 @@ config:
             ports:
               - protocol: TCP
                 port: 8443
+          # Speech recognition for voice messages
+          - to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: whisper
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: whisper
+            ports:
+              - protocol: TCP
+                port: 8000
+
+    # speech recognition on the GPU, see docs/apps/whisper.md
+    whisper:
+      resourceQuota:
+        hard:
+          # the model conversion on the first start needs more than the group's 4Gi
+          limits.memory: 8Gi
+      networkPolicy:
+        extraIngress:
+          # The server has no login: only the agents listed here can use it
+          - from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: rahel
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: rahel
+            ports:
+              - protocol: TCP
+                port: 8000

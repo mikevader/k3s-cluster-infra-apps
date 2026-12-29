@@ -8,14 +8,15 @@ in the [agents group](../cluster-core/app-groups.md#agents-group), namespace `ra
 
 | Allowed | Blocked |
 |---|---|
-| chat, memory, search in past chats, skills, to-dos, scheduled jobs, web search, reading images | shell, code, files, browser, subagents, installing MCP servers, Discord moderation |
+| chat, voice messages, memory, search in past chats, skills, to-dos, scheduled jobs, web search, reading images | shell, code, files, browser, subagents, installing MCP servers, Discord moderation |
 
 She reads untrusted text, so a prompt injection must not find a powerful tool. The limits, from
 the outside in:
 
 1. **Group guardrails:** no access to the LAN, the cluster or the Kubernetes API; Vault only
-   below `framsburg/agents/`. One exception: the pod reaches Traefik for the
-   [web interface](#web-interface) sign-in. Her web tools refuse private addresses.
+   below `framsburg/agents/`. Two exceptions: the pod reaches Traefik for the
+   [web interface](#web-interface) sign-in, and [Whisper](whisper.md) for voice messages. Her web
+   tools refuse private addresses.
 2. **Pinned config:** `config/hermes.yaml` is mounted as Hermes'
    [managed scope](https://hermes-agent.nousresearch.com/docs/user-guide/managed-scope). Its keys
    win over the config on the volume, and neither Rahel nor a slash command can change them.
@@ -71,6 +72,26 @@ Then send Rahel a direct message, and `/sethome` in the chat that should receive
 server channels she answers only when mentioned, except in those listed under
 `free_response_channels` in `config/hermes.yaml`. Send `/sethome` there, not together with a
 mention elsewhere: the mention opens a thread, and the thread becomes the home channel.
+
+## Voice
+
+Send a voice message where Rahel would also answer a typed one. She posts the recognized text
+(🎙️), then answers in text and as a voice message. Typed messages get a text answer only.
+
+| Command | Effect in the current chat |
+|---|---|
+| `/voice tts` | speaks every answer |
+| `/voice off` | never speaks |
+| `/voice on` | speaks only after a voice message (the default) |
+| `/voice join`, `/voice leave` | conversation in the voice channel you are in |
+
+- **Recognition** runs on the cluster's GPU, see [Whisper](whisper.md): Swiss German in, High
+  German out. Check the posted text when names, dates or numbers matter.
+- **Speech output** is [Piper](https://github.com/OHF-Voice/piper1-gpl), computed in Rahel's pod.
+  Another voice from its [list](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/VOICES.md):
+  change `tts.piper.voice` in `config/hermes.yaml`.
+- The recording isn't sent to a speech service on the internet. The recognized text goes to
+  Claude like a typed message.
 
 ## Web interface
 
