@@ -68,7 +68,9 @@ kubectl -n rahel logs deploy/rahel -f
 ```
 
 Then send Rahel a direct message, and `/sethome` in the chat that should receive reminders. In
-server channels she answers only when mentioned.
+server channels she answers only when mentioned, except in those listed under
+`free_response_channels` in `config/hermes.yaml`. Send `/sethome` there, not together with a
+mention elsewhere: the mention opens a thread, and the thread becomes the home channel.
 
 ## Web interface
 

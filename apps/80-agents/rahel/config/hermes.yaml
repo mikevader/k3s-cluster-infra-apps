@@ -71,6 +71,10 @@ security:
 unauthorized_dm_behavior: ignore
 
 discord:
+  # Here she reads every message and answers in the channel, without a mention or a thread
+  free_response_channels:
+    # assistant
+    - "1490760566413856840"
   require_mention: true
 
 # Web interface, https://rahel.framsburg.ch. It contains a terminal in this container, so whoever
