@@ -5,3 +5,15 @@ nvidia:
     enabled: true
   gfd:
     enabled: true
+  # The node reports two GPUs, so Plex and Whisper (speech recognition) can both request one. They
+  # take turns; GPU memory is shared without a limit per pod.
+  config:
+    map:
+      shared: |-
+        version: v1
+        sharing:
+          timeSlicing:
+            resources:
+              - name: nvidia.com/gpu
+                replicas: 2
+    default: shared
