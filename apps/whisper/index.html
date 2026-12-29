@@ -4179,6 +4179,8 @@ The next message then waits until the model is loaded again.</p>
 <ul>
 <li><strong><code>Unexpected streaming transcription response type</code> in the log:</strong> appears with every request and
   is harmless.</li>
+<li><strong>Every recording gives the same or an unrelated sentence, with status 200:</strong> check that
+  <code>WHISPER__COMPUTE_TYPE</code> is <code>int8_float32</code>. With <code>float16</code> the T1000 computes only invalid numbers.</li>
 <li><strong>Pod stays <code>Pending</code> with <code>Insufficient nvidia.com/gpu</code>:</strong> time slicing isn't active.
   <code>kubectl get node k3sworker07 -o jsonpath='{.status.allocatable.nvidia\.com/gpu}'</code> must print <code>2</code>.</li>
 <li>
