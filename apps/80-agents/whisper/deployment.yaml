@@ -1,0 +1,145 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whisper
+  labels:
+    app.kubernetes.io/name: whisper
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  # One pod at a time: the volume is ReadWriteOnce, and Plex needs the other GPU share
+  strategy:
+    type: Recreate
+  # The first start downloads 6 GB and converts them
+  progressDeadlineSeconds: 3600
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: whisper
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: whisper
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      runtimeClassName: nvidia
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: prepare-model
+          image: docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+          command: ["sh", "/config/prepare-model.sh"]
+          securityContext: &securityContext
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: SOURCE_REPO
+              value: matildecs/whisper-large-stt4sg
+            - name: SOURCE_REVISION
+              value: 58b6d5d99a368ab14ad7b303cdd416da8d771655
+            # Under this name clients request the model (Rahel: stt.providers.whisper in hermes.yaml)
+            - name: MODEL_ID
+              value: framsburg/whisper-large-stt4sg
+            - name: QUANTIZATION
+              value: int8_float16
+            - name: HF_HUB_CACHE
+              value: /models
+            - name: WORK_DIR
+              value: /work
+            - name: HOME
+              value: /work
+            - name: TMPDIR
+              value: /work
+          resources:
+            requests:
+              cpu: 100m
+              memory: 2Gi
+            # only used by the conversion
+            limits:
+              cpu: "4"
+              memory: 8Gi
+          volumeMounts:
+            - name: models
+              mountPath: /models
+            - name: work
+              mountPath: /work
+            - name: config
+              mountPath: /config
+              readOnly: true
+      containers:
+        - name: speaches
+          image: ghcr.io/speaches-ai/speaches:0.9.0-rc.3-cuda@sha256:f4eb14d1c53b19c5bd1f76d10ea9fc10288ceaf82dca09506d3f0ef92ee943de
+          securityContext: *securityContext
+          env:
+            - name: WHISPER__INFERENCE_DEVICE
+              value: cuda
+            - name: WHISPER__COMPUTE_TYPE
+              value: int8_float16
+            # Keep the model in GPU memory, otherwise the first message after a pause waits for it
+            - name: STT_MODEL_TTL
+              value: "-1"
+            - name: ENABLE_UI
+              value: "false"
+            - name: HF_HUB_CACHE
+              value: /models
+            # Serve only what is on the volume
+            - name: HF_HUB_OFFLINE
+              value: "1"
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            # a long recording may keep the server busy
+            timeoutSeconds: 10
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 2Gi
+            limits:
+              cpu: "4"
+              memory: 6Gi
+              nvidia.com/gpu: 1
+          volumeMounts:
+            - name: models
+              mountPath: /models
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: whisper-models
+        # Python packages and the 6 GB download, emptied after the conversion
+        - name: work
+          emptyDir:
+            sizeLimit: 12Gi
+        - name: tmp
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: whisper-config

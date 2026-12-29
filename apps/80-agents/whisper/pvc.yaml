@@ -1,0 +1,14 @@
+---
+# The converted model. It can be rebuilt from Hugging Face, but the backup also covers the case
+# that the source disappears there.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: whisper-models
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 5Gi

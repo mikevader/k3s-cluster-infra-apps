@@ -100,3 +100,31 @@ dashboard:
   # controllers in.
   trusted_proxies:
     - 10.42.0.0/16
+
+# Voice messages: Swiss German in, High German text out. Runs in the cluster (docs/apps/whisper.md).
+# Not Hermes' own "openai" provider: it only counts as selected when it is set in the config on
+# the volume, not here.
+stt:
+  provider: whisper
+  language: de
+  providers:
+    whisper:
+      type: command
+      # the first message after a restart also loads the model
+      timeout: 120
+      model: framsburg/whisper-large-stt4sg
+      command: >-
+        curl -fsS -o {output_path}
+        -F file=@{input_path} -F model={model} -F language={language} -F response_format=text
+        http://whisper.whisper.svc:8000/v1/audio/transcriptions
+
+# Speech output, computed in this pod. The voice is downloaded once to the volume.
+tts:
+  provider: piper
+  piper:
+    voice: de_DE-kerstin-medium
+
+voice:
+  # Voice message in, voice message and text out. Typed messages get text only.
+  auto_tts: true
+  auto_tts_mode: voice_only
