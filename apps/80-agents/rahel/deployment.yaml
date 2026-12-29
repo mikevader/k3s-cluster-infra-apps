@@ -55,6 +55,9 @@ spec:
           envFrom:
             - secretRef:
                 name: rahel-secret
+          ports:
+            - name: webapp
+              containerPort: 9120
           # The API server listens on localhost only, so the kubelet can't probe it over HTTP
           startupProbe:
             exec:

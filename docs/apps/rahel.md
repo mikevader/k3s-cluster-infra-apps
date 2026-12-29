@@ -14,7 +14,8 @@ She reads untrusted text, so a prompt injection must not find a powerful tool. T
 the outside in:
 
 1. **Group guardrails:** no access to the LAN, the cluster or the Kubernetes API; Vault only
-   below `framsburg/agents/`.
+   below `framsburg/agents/`. One exception: the pod reaches Traefik for the
+   [web interface](#web-interface) sign-in. Her web tools refuse private addresses.
 2. **Pinned config:** `config/hermes.yaml` is mounted as Hermes'
    [managed scope](https://hermes-agent.nousresearch.com/docs/user-guide/managed-scope). Its keys
    win over the config on the volume, and neither Rahel nor a slash command can change them.
@@ -68,6 +69,34 @@ kubectl -n rahel logs deploy/rahel -f
 
 Then send Rahel a direct message, and `/sethome` in the chat that should receive reminders. In
 server channels she answers only when mentioned.
+
+## Web interface
+
+<https://rahel.framsburg.ch> is the Hermes Webapp: chats, settings, skills and scheduled jobs.
+
+!!! danger "Signing in is shell access"
+    The Webapp contains a terminal in the container. Whoever signs in can read the Anthropic key
+    and the Discord token, and Hermes accepts **every** account that Authentik admits. An
+    application without a binding admits all users.
+
+Set it up in Authentik before the merge (*Applications → Applications → Create with provider*):
+
+1. **Application:** name `Rahel`, slug `rahel`.
+2. **Provider:** OAuth2/OpenID.
+
+    | Field | Value |
+    |---|---|
+    | Client type | Public |
+    | Client ID | `rahel-webapp` |
+    | Redirect URI (strict) | `https://rahel.framsburg.ch/auth/callback` |
+    | Signing key | an RSA key; without one Hermes rejects the login |
+    | Encryption key | none |
+    | Scopes | `openid`, `profile`, `email`, `offline_access` |
+
+3. **Bindings:** bind your own user, nothing else.
+
+To check it: *Applications → Rahel → Check access* must fail for any other user. If the Webapp
+doesn't come up, `kubectl -n rahel exec deploy/rahel -- hermes webapp --status` gives the reason.
 
 ## Operation
 

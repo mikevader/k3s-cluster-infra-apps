@@ -88,4 +88,19 @@ config:
 
   applications:
     # personal assistant (Hermes Agent), see docs/apps/rahel.md
-    rahel: {}
+    rahel:
+      networkPolicy:
+        extraEgress:
+          # Webapp sign-in: Hermes fetches keys and tokens from authentik.framsburg.ch, which is
+          # Traefik (its container port, policies apply after DNAT). This opens every host behind
+          # Traefik; Rahel's own tools stay out through security.allow_private_urls (hermes.yaml).
+          - to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: traefik
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: traefik
+            ports:
+              - protocol: TCP
+                port: 8443

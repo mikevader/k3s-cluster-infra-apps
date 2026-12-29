@@ -6,6 +6,8 @@ resources:
   - pvc.yaml
   - secret-rahel.yaml
   - deployment.yaml
+  - service.yaml
+  - ingress.yaml
 # The generated names carry a content hash: changing a file rolls the pod
 configMapGenerator:
   - name: rahel-config

@@ -63,9 +63,36 @@ security:
   redact_secrets: true
   # no package or plugin installs at runtime; new versions come with the image
   allow_lazy_installs: false
+  # Her web tools refuse LAN addresses. The network policy lets the pod reach Traefik for the
+  # Webapp sign-in, so this is what keeps her away from the other services behind it.
+  allow_private_urls: false
 
 # Only DISCORD_ALLOWED_USERS may talk to her: strangers get no pairing code
 unauthorized_dm_behavior: ignore
 
 discord:
   require_mention: true
+
+# Web interface, https://rahel.framsburg.ch. It contains a terminal in this container, so whoever
+# signs in can read the API key and the Discord token.
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120
+  public_url: https://rahel.framsburg.ch
+
+dashboard:
+  # Hermes lets in every account Authentik admits: the application there must be bound to one
+  # user. Setup: docs/apps/rahel.md
+  oauth:
+    provider: self-hosted
+    self_hosted:
+      issuer: https://authentik.framsburg.ch/application/o/rahel/
+      # public client with PKCE, so there is no client secret
+      client_id: rahel-webapp
+      # offline_access: without a refresh token the login ends with the first ID token
+      scopes: openid profile email offline_access
+  # Pod network, because Traefik's pod IP changes. The network policies only let the ingress
+  # controllers in.
+  trusted_proxies:
+    - 10.42.0.0/16

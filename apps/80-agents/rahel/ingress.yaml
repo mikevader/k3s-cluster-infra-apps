@@ -1,0 +1,32 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rahel
+  labels:
+    app.kubernetes.io/name: rahel
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: "Rahel"
+    gethomepage.dev/group: "Household"
+    gethomepage.dev/icon: "mdi-robot-happy"
+    gethomepage.dev/description: "Personal assistant"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: rahel.framsburg.ch
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: rahel
+                port:
+                  name: webapp
+  tls:
+    - hosts:
+        - rahel.framsburg.ch
+      secretName: rahel-framsburg-ch-tls
