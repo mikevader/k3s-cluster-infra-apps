@@ -11,6 +11,8 @@ data:
       autodiscover: true,
       autodiscoverFilter: ["mikevader/*"],
       requireConfig: "required",
+      // the author before commits were signed; without this, Renovate takes its older branches for edited
+      gitIgnoredAuthors: ["bot@renovateapp.com"],
       hostRules: [
         {
           hostType: "docker",

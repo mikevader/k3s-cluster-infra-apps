@@ -27,8 +27,16 @@ spec:
 
                 # - name: RENOVATE_ENDPOINT
                 #   value: 'https://github.company.com/api/v3'
+                # GitHub shows a commit as verified only if its address belongs to the account
+                # that has the signing key. This noreply address is used by Renovate alone, so
+                # that it still notices commits by others on its branches.
                 - name: RENOVATE_GIT_AUTHOR
-                  value: 'Renovate Bot <bot@renovateapp.com>'
+                  value: 'Renovate Bot <mikevader@users.noreply.github.com>'
+                - name: RENOVATE_GIT_PRIVATE_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: renovate-secret
+                      key: git-signing-key
 
                 - name: RENOVATE_TOKEN
                   valueFrom:
